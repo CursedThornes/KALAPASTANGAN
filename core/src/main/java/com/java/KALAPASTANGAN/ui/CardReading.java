@@ -406,7 +406,6 @@ public class CardReading implements Disposable {
                 batch.setColor(1f, 1f, 1f, 0.07f * alpha);
                 batch.draw(pixel, panelX + 14f, cy - 24f, panelW - 28f, 48f);
                 frame(batch, panelX + 14f, cy - 24f, panelW - 28f, 48f, 1f, 0.35f * alpha);
-                diamond(batch, panelX + 30f, cy, 8f, ra);
             }
             bodyFont.setColor(0.9f, 0.88f, 0.82f, ra);
             bodyFont.draw(batch, ROW_LABELS[i], textX + 10f, cy + bodyFont.getCapHeight() / 2f);
@@ -434,18 +433,28 @@ public class CardReading implements Disposable {
     }
 
     private void drawCredits(SpriteBatch batch, float py, float alpha, float textX) {
-        float y = py + panelH - 124f;
+        float availableW = panelW - 64f;
+        float secondColumnX = textX + availableW * 0.54f;
+        float topY = py + panelH * 0.68f;
+        float bottomY = py + panelH * 0.34f;
+        smallFont.getData().setScale(0.44f);
+        bodyFont.getData().setScale(0.42f);
         for (int k = 0; k < CREDIT_LINES.length; k++) {
-            float la = ease((textTime - 0.2f - k * 0.3f) / 0.5f) * alpha;
+            float la = ease((textTime - 0.2f - k * 0.18f) / 0.5f) * alpha;
+            int row = k / 2;
+            float y = row == 0 ? topY : bottomY;
+            float x = k % 2 == 0 ? textX : secondColumnX;
             smallFont.setColor(0.72f, 0.72f, 0.75f, la);
-            smallFont.draw(batch, CREDIT_LINES[k][0], textX, y);
+            smallFont.draw(batch, CREDIT_LINES[k][0], x, y);
             bodyFont.setColor(0.95f, 0.93f, 0.88f, la);
-            bodyFont.draw(batch, CREDIT_LINES[k][1], textX, y - 26f);
-            y -= 62f;
+            bodyFont.draw(batch, CREDIT_LINES[k][1], x, y - 24f);
         }
-        float fa = ease((textTime - 1.8f) / 0.6f) * alpha;
+        smallFont.getData().setScale(0.5f);
+        bodyFont.getData().setScale(0.5f);
+        float fa = ease((textTime - 1.1f) / 0.6f) * alpha;
         smallFont.setColor(0.72f, 0.72f, 0.75f, 0.8f * fa);
-        smallFont.draw(batch, "MADE WITH LIBGDX", textX, py + 34f);
+        smallFont.draw(batch, "MADE WITH LIBGDX", textX, py + 34f,
+            availableW, Align.center, false);
     }
 
     public void draw(SpriteBatch batch) {
@@ -508,10 +517,12 @@ public class CardReading implements Disposable {
             if (panelWidth > 40f) {
                 frame(batch, panelX + 8f, panelY + 8f, panelWidth - 16f, panelH - 16f, 1f, 0.28f);
             }
-            diamond(batch, panelX, panelY, 10f, 0.9f);
-            diamond(batch, panelX + panelWidth, panelY, 10f, 0.9f);
-            diamond(batch, panelX, panelY + panelH, 10f, 0.9f);
-            diamond(batch, panelX + panelWidth, panelY + panelH, 10f, 0.9f);
+            if (mode != SETTINGS) {
+                diamond(batch, panelX, panelY, 10f, 0.9f);
+                diamond(batch, panelX + panelWidth, panelY, 10f, 0.9f);
+                diamond(batch, panelX, panelY + panelH, 10f, 0.9f);
+                diamond(batch, panelX + panelWidth, panelY + panelH, 10f, 0.9f);
+            }
 
             float contentAlpha = ease((progress - 0.8f) / 0.2f) * flipScale;
             if (contentAlpha > 0.01f) {
@@ -523,8 +534,10 @@ public class CardReading implements Disposable {
 
                 titleFont.setColor(1f, 1f, 1f, contentAlpha);
                 titleFont.draw(batch, title, textX, panelY + panelH - 34f);
-                batch.setColor(1f, 1f, 1f, 0.6f * contentAlpha);
-                batch.draw(pixel, textX, panelY + panelH - 62f, 200f * contentAlpha, 1.5f);
+                if (mode == READING) {
+                    batch.setColor(1f, 1f, 1f, 0.6f * contentAlpha);
+                    batch.draw(pixel, textX, panelY + panelH - 62f, 200f * contentAlpha, 1.5f);
+                }
                 smallFont.setColor(0.72f, 0.72f, 0.75f, contentAlpha);
                 smallFont.draw(batch, keywords, textX, panelY + panelH - 80f);
 

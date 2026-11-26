@@ -1,5 +1,6 @@
 package com.java.KALAPASTANGAN;
 import com.java.KALAPASTANGAN.battle.AustineBossBattle;
+import com.java.KALAPASTANGAN.battle.LunaBossBattle;
 import com.java.KALAPASTANGAN.ui.WarningScreen;
 import com.java.KALAPASTANGAN.ui.MenuScreen;
 
@@ -54,6 +55,8 @@ public class Main extends Game {
             ((MenuScreen) current).pauseMusic();
         } else if (current instanceof AustineBossBattle) {
             ((AustineBossBattle) current).pauseMusic();
+        } else if (current instanceof LunaBossBattle) {
+            ((LunaBossBattle) current).pauseMusic();
         }
     }
 
@@ -67,6 +70,8 @@ public class Main extends Game {
             ((MenuScreen) current).resumeMusic();
         } else if (current instanceof AustineBossBattle) {
             ((AustineBossBattle) current).resumeMusic();
+        } else if (current instanceof LunaBossBattle) {
+            ((LunaBossBattle) current).resumeMusic();
         }
     }
 

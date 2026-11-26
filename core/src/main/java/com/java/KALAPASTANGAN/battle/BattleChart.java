@@ -47,73 +47,32 @@ public final class BattleChart {
     };
     public static final float[] P1_TENS = { 11.21f, 11.91f, 44.70f, 45.40f, 57.30f, 62.84f };
 
-    // ---- phase 2, 183.58 bpm ('DILIM') -------------------------------------------------------
-    // tahimik hanggang bar 15, sabog sa bar 16 (20.94s)
-    public static final float P2_BPM = 183.58f;
-    public static final float P2_OFFSET = 0.020f;
-    public static final float P2_BEAT = 60f / 183.58f;
-    public static final float P2_SONG_LEN = 149.57f;
-    public static final float P2_DRAIN_TIME = 19.63f;          // bar 15: the hole
-    public static final float P2_DROP_TIME = 20.94f;           // bar 16: the body
-    public static final float[][] P2_SEQ = {
-        {64f, 144f}, {160f, 236f}, {252f, 300f}, {316f, 424f}
-    };
-    public static final int[] P2_DIFFICULTY = { 2, 3, 5, 7 };
-    public static final String[] P2_NAMES = { "DESCENT", "THRALL", "VORTEX", "COLLAPSE" };
-    public static final float[] P2_CUES = {
-        64f, 1f, 2,
-        96f, 0.55f, 0, 112f, 0.60f, 1, 128f, 0.55f, 0, 144f, 0.65f, 1,
-        160f, 0.70f, 1, 176f, 0.50f, 0, 192f, 0.55f, 0, 208f, 0.50f, 0,
-        224f, 0.60f, 1,
-        252f, 1f, 2, 264f, 0.55f, 0, 280f, 0.60f, 1, 292f, 0.55f, 0,
-        316f, 1f, 2, 324f, 0.60f, 0, 332f, 0.65f, 1, 340f, 0.60f, 0, 348f, 0.65f, 1,
-        356f, 0.70f, 1, 364f, 0.70f, 1, 372f, 0.65f, 0, 380f, 0.70f, 1, 388f, 0.75f, 1,
-        396f, 0.80f, 1, 404f, 0.80f, 1, 412f, 0.85f, 1, 416f, 1f, 2
-    };
-    // fx kada 2 bars, galing sa totoong track
-    public static final float[] P2_SECT = {
-        0.02f, 0.54f, 2.63f, 0.56f, 5.25f, 0.56f, 7.86f, 0.61f, 10.48f, 0.69f,
-        13.09f, 0.73f, 15.71f, 0.72f, 18.32f, 0.73f, 20.94f, 0.83f, 23.55f, 0.78f,
-        26.17f, 0.78f, 28.78f, 0.78f, 31.40f, 0.79f, 34.01f, 0.78f, 36.63f, 0.78f,
-        39.24f, 0.78f, 41.85f, 0.70f, 44.47f, 0.70f, 47.08f, 0.71f, 49.70f, 0.72f,
-        52.31f, 0.84f, 54.93f, 0.79f, 57.54f, 0.82f, 60.16f, 0.81f, 62.77f, 0.82f,
-        65.39f, 0.63f, 68.00f, 0.69f, 70.62f, 0.51f, 73.23f, 0.79f, 75.85f, 0.65f,
-        78.46f, 0.70f, 81.07f, 0.64f, 83.69f, 0.80f, 86.30f, 0.76f, 88.92f, 0.76f,
-        91.53f, 0.75f, 94.15f, 0.79f, 96.76f, 0.78f, 99.38f, 0.77f, 101.99f, 0.79f,
-        104.61f, 0.88f, 107.22f, 0.79f, 109.84f, 0.81f, 112.45f, 0.80f, 115.07f, 0.85f,
-        117.68f, 0.82f, 120.29f, 0.81f, 122.91f, 0.80f, 125.52f, 0.82f, 128.14f, 0.81f,
-        130.75f, 0.82f, 133.37f, 0.81f, 135.98f, 0.53f, 138.60f, 0.20f, 141.21f, 0.11f,
-        143.83f, 0.17f, 146.44f, 0f
-    };
-    public static final float[] P2_TENS = {
-        19.63f, 20.94f, 62.77f, 68.00f, 78.46f, 82.38f, 130.75f, 136.00f
-    };
-
-    // ---- phase 3, 99.75 bpm ('SIGAW') --------------------------------------------------------
-    public static final float P3_BPM = 99.75f;
-    public static final float P3_OFFSET = 0.375f;
-    public static final float P3_BEAT = 60f / 99.75f;
-    public static final float P3_SONG_LEN = 175.03f;
-    public static final float P3_DRAIN_TIME = 9.60f;           // bar 4 counts in, then drops
-    public static final float P3_DROP_TIME = 10.00f;
-    // pader ng phase 3: {segundo, dulo, lalim}. humihinga kasabay ng track
-    public static final float[] P3_WALL = {
+    // ---- phase 2, 99.75 bpm ('SIGAW') --------------------------------------------------------
+    public static final float P2_BPM = 99.75f;
+    public static final float P2_OFFSET = 0.375f;
+    public static final float P2_BEAT = 60f / 99.75f;
+    public static final float P2_SONG_LEN = 175.03f;
+    public static final float P2_DRAIN_TIME = 9.60f;           // bar 4 counts in, then drops
+    public static final float P2_DROP_TIME = 10.00f;
+    public static final float[] P2_BLIND = { 60f, 70f };
+    // phase 2 wall events: {start, end, depth}, synced to the track
+    public static final float[] P2_WALL = {
         78f, 86f, 0.55f,   88f, 92f, 0.70f,
         144f, 152f, 0.60f, 156f, 164f, 0.72f, 166f, 171f, 0.50f
     };
-    public static final float[][] P3_SEQ = {
+    public static final float[][] P2_SEQ = {
         {16f, 64f},     // 10.00 to 38.87 MAYDAY: the broadcast, then the guitar enters
         {72f, 116f},    // 43.68 to 70.15 RUPTURE
         {124f, 172f},   // 74.96 to 103.83 STATIC: the 1:36 remix and the 1:40 shred
         {180f, 224f},   // 108.65 to 135.11 SIGNAL: builds through the 2:14 change
         {232f, 288f}    // 139.92 to 173.61 SIGAW: the last scream
     };
-    public static final int[] P3_DIFFICULTY = { 2, 3, 5, 7, 8 };
-    public static final String[] P3_NAMES = {
+    public static final int[] P2_DIFFICULTY = { 2, 3, 5, 7, 8 };
+    public static final String[] P2_NAMES = {
         "MAYDAY", "RUPTURE", "STATIC", "SIGNAL", "SIGAW"
     };
     // 9 mono glitch, hiwalay sa boss ang timing kasi buong screen ang tinitira
-    public static final float[] P3_CUES = {
+    public static final float[] P2_CUES = {
         0.008f, 0.42f, 1f, 8.005f, 0.35f, 0f, 16.002f, 0.9f, 2f, 23.998f, 0.28f, 0f,
         31.995f, 0.37f, 1f, 36.001f, 0.9f, 2f, 40.008f, 0.33f, 0f, 48.005f, 0.37f, 1f,
         56.001f, 0.33f, 0f, 63.998f, 0.9f, 2f, 71.995f, 0.5f, 0f, 80.008f, 0.61f, 1f,
@@ -126,7 +85,7 @@ public final class BattleChart {
         240.007f, 0.9f, 2f, 248.003f, 0.5f, 0f, 256.0f, 0.55f, 1f, 263.997f, 0.48f, 0f,
         271.993f, 0.9f, 2f, 280.007f, 0.5f, 0f,
     };
-    public static final float[] P3_SECT = {
+    public static final float[] P2_SECT = {
         0.375f, 0.5f, 5.187f, 0.5f, 9.999f, 0.5f, 14.811f, 0.406f,
         19.623f, 0.438f, 24.435f, 0.469f, 29.247f, 0.438f, 34.059f, 0.469f,
         38.871f, 0.625f, 43.683f, 0.719f, 48.495f, 0.719f, 53.307f, 0.656f,
@@ -138,7 +97,7 @@ public final class BattleChart {
         156.766f, 0.625f, 161.578f, 0.719f, 166.39f, 0.688f, 171.202f, 0.656f,
         175.03f, 0f,
     };
-    public static final float[] P3_TENS = {
+    public static final float[] P2_TENS = {
         8.75f, 10.00f, 20.78f, 22.03f, 37.62f, 38.87f, 42.43f, 43.68f,
         54.46f, 55.71f, 68.90f, 70.15f, 88.15f, 89.40f, 92.96f, 94.21f,
         102.58f, 103.83f, 112.21f, 113.46f, 121.5f, 122.5f, 133.86f, 135.11f,
@@ -164,13 +123,6 @@ public final class BattleChart {
         {0.56f, 0.16f, 0.035f}
     };
     public static final float[][] P2_PALETTE = {
-        {0.56f, 0.045f, 0.018f},
-        {0.92f, 0.13f, 0.025f},
-        {1.00f, 0.36f, 0.045f},
-        {1.00f, 0.78f, 0.22f},
-        {0.62f, 0.075f, 0.018f}
-    };
-    public static final float[][] P3_PALETTE = {
         {0.17f, 0.18f, 0.21f},
         {0.44f, 0.46f, 0.52f},
         {0.74f, 0.77f, 0.84f},
@@ -178,23 +130,53 @@ public final class BattleChart {
         {0.29f, 0.30f, 0.36f}
     };
 
+    // ---- phase 3, 169.35 bpm ('HATOL') -------------------------------------------------------
+    public static final float P3_BPM = 169.35f;
+    public static final float P3_OFFSET = 0.115f;
+    public static final float P3_BEAT = 60f / 169.35f;
+    public static final float P3_SONG_LEN = 135.42f;
+    public static final float P3_DRAIN_TIME = 35.43f;
+    public static final float P3_DROP_TIME = 35.55f;
+    public static final float P3_DEATH_TIME = 60.90f;
+    public static final float[][] P3_SEQ = { {100f, 200f}, {220f, 376f} };
+    public static final int[] P3_DIFFICULTY = { 4, 8 };
+    public static final String[] P3_NAMES = { "HATOL", "PARUSA" };
+    public static final float[] P3_CUES = {
+        32f, 0.55f, 1, 64f, 0.50f, 0, 100f, 1f, 2, 120f, 0.60f, 0, 140f, 0.50f, 0,
+        172f, 1f, 2, 194f, 0.60f, 3, 195.5f, 0.60f, 3, 200f, 0.50f, 0,
+        220f, 0.70f, 1, 229.4f, 0.80f, 3, 233.4f, 0.80f, 3, 236.3f, 0.90f, 3,
+        240f, 1f, 2, 280f, 0.70f, 1, 312f, 1f, 2, 340f, 0.50f, 0,
+        353.3f, 0.80f, 3, 354.7f, 0.80f, 3, 357.3f, 0.80f, 3, 369.3f, 0.90f, 3, 373.3f, 1f, 3
+    };
+    public static final float[] P3_SECT = {
+        0f, 0.06f, 8f, 0.08f, 11.4f, 0.20f, 20f, 0.32f, 22.8f, 0.40f, 32f, 0.50f, 35.4f, 0.46f,
+        35.6f, 0.95f, 48f, 0.78f, 52f, 0.88f, 60.8f, 0.82f, 60.96f, 0.10f, 61.1f, 0.95f,
+        68f, 0.80f, 72f, 0.62f, 76f, 0.68f, 80f, 0.86f, 85f, 0.80f, 85.2f, 1f, 96f, 0.80f,
+        100f, 0.88f, 116f, 0.88f, 120f, 0.65f, 128f, 0.75f, 133f, 0.55f, 134.7f, 0f, 135.4f, 0f
+    };
+    public static final float[] P3_TENS = { 33.7f, 35.5f, 58.9f, 60.9f, 79.0f, 85.1f, 125.6f, 133.3f };
+    public static final float[][] P3_PALETTE = {
+        {0.86f, 0.70f, 1.00f}, {0.62f, 0.30f, 0.98f}, {0.95f, 0.42f, 1.00f},
+        {1.00f, 0.90f, 1.00f}, {0.34f, 0.22f, 0.49f}
+    };
+
     private BattleChart() {
     }
 
     public static float[][] sequenceTable(int phase) {
-        return phase == PHASE_THREE ? P3_SEQ : phase == PHASE_TWO ? P2_SEQ : P1_SEQ;
+        return phase == PHASE_TWO ? P2_SEQ : phase == PHASE_THREE ? P3_SEQ : P1_SEQ;
     }
 
     public static String[] sequenceNames(int phase) {
-        return phase == PHASE_THREE ? P3_NAMES : phase == PHASE_TWO ? P2_NAMES : P1_NAMES;
+        return phase == PHASE_TWO ? P2_NAMES : phase == PHASE_THREE ? P3_NAMES : P1_NAMES;
     }
 
     public static int[] sequenceDifficulty(int phase) {
-        return phase == PHASE_THREE ? P3_DIFFICULTY : phase == PHASE_TWO ? P2_DIFFICULTY : P1_DIFFICULTY;
+        return phase == PHASE_TWO ? P2_DIFFICULTY : phase == PHASE_THREE ? P3_DIFFICULTY : P1_DIFFICULTY;
     }
 
     public static float[][] palette(int phase) {
-        return phase == PHASE_THREE ? P3_PALETTE : phase == PHASE_TWO ? P2_PALETTE : P1_PALETTE;
+        return phase == PHASE_TWO ? P2_PALETTE : phase == PHASE_THREE ? P3_PALETTE : P1_PALETTE;
     }
 
     // simula ng sequence i, sa segundo

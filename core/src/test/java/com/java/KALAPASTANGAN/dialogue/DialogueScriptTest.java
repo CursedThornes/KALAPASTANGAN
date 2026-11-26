@@ -127,6 +127,26 @@ public class DialogueScriptTest {
     }
 
     @Test
+    public void dialogueRunnerCanResumeFromChapterCheckpoint() {
+        DialogueScript script = DialogueScript.parse(String.join("\n",
+            "[start]",
+            "!chapter FOOL | The Hallway",
+            "MARK: First chapter.",
+            "!chapter SIGAW | The Last Echo",
+            "MARK: Second chapter.",
+            "!end"
+        ));
+        DialogueRunner runner = new DialogueRunner(script);
+
+        runner.startAtChapter("sigaw");
+
+        assertEquals(DialogueScript.Type.CHAPTER, runner.current().type);
+        assertEquals("SIGAW | The Last Echo", runner.current().text);
+        runner.next();
+        assertEquals("Second chapter.", runner.current().text);
+    }
+
+    @Test
     public void rejectsUnknownCommand() {
         assertError(String.join("\n", "[start]", "!dance wildly"), "hindi kilalang utos");
     }

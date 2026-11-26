@@ -37,6 +37,32 @@ public class DialogueRunner {
 
     public String expression() { return expression; }
 
+    public void startAtChapter(String chapter) {
+        if (chapter == null || chapter.trim().isEmpty()) {
+            throw new IllegalArgumentException("chapter cannot be empty");
+        }
+        String wanted = chapter.trim();
+        for (int i = 0; i < script.nodes.size(); i++) {
+            DialogueScript.Node node = script.nodes.get(i);
+            if (node.type != DialogueScript.Type.CHAPTER) continue;
+            String[] parts = node.text.split("\\|", 2);
+            if (parts[0].trim().equalsIgnoreCase(wanted)) {
+                pc = i;
+                finished = false;
+                flags.clear();
+                trust.clear();
+                mind.clear();
+                expression = "normal";
+                lastMind = DEFAULT_MIND;
+                shakePending = false;
+                flashPending = false;
+                step();
+                return;
+            }
+        }
+        throw new IllegalArgumentException("Dialogue chapter not found: " + wanted);
+    }
+
     public boolean hasFlag(String flag) { return flags.contains(flag); }
 
     public void setFlag(String flag) { flags.add(flag); }

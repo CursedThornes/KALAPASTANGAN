@@ -5,6 +5,7 @@ import com.java.KALAPASTANGAN.dialogue.DialogueRunner;
 import com.java.KALAPASTANGAN.ui.MenuScreen;
 import com.java.KALAPASTANGAN.ui.MenuTextures;
 import com.java.KALAPASTANGAN.GameSettings;
+import com.java.KALAPASTANGAN.GameSaveSlots;
 import com.java.KALAPASTANGAN.Main;
 
 import com.badlogic.gdx.Gdx;
@@ -15,6 +16,7 @@ import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Cursor;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -52,10 +54,11 @@ public class AustineBossBattle extends ScreenAdapter {
     private static final String CHOSEN_SOUND = "Audio/SFX/Menu/CHOSEN.MP3";
     private static final String BATTLE_OST = "Audio/Music/Austine Phase 1.mp3";
     private static final String BATTLE_VIS = "Audio/Music/Austine_Phase_1.vis";
-    private static final String BATTLE_OST_2 = "Audio/Music/Austine Phase 2.mp3";
-    private static final String BATTLE_VIS_2 = "Audio/Music/Austine_Phase_2.vis";
-    private static final String BATTLE_OST_3 = "Audio/Music/Austine Phase 3.mp3";
-    private static final String BATTLE_VIS_3 = "Audio/Music/Austine_Phase_3.vis";
+    private static final String BATTLE_OST_2 = "Audio/Music/Austine Phase 3.mp3";
+    private static final String BATTLE_VIS_2 = "Audio/Music/Austine_Phase_3.vis";
+    private static final String BATTLE_OST_3 = "Audio/Music/Austine Phase 4.mp3";
+    private static final String BATTLE_VIS_3 = "Audio/Music/Austine_Phase_4.vis";
+    private static final String PHASE_THREE_PATTERN = "hatol";
     private static final String[] CHOICE_CARD_RANKS = { "JACK", "KING", "QUEEN" };
     private static final String[] TAROT_CARD_NAMES = { "FOOL", "MAGICIAN", "HIGHPRIEST", "EMPRESS", "DEATH" };
 
@@ -68,28 +71,23 @@ public class AustineBossBattle extends ScreenAdapter {
     private static final float CHAPTER_TIME = 3.6f;
     private static final float BOX_SHRINK_TIME = 0.5f;
     private static final float BOX_GROW_TIME = 0.45f;
-    // libGDX caps volume sa 1.0, kaya phase 3 naka-pin sa dulo
+    // libGDX caps volume at 1.0, so both later battle tracks use the cap
     private static final float BATTLE_MUSIC_VOLUME = 0.88f;
     private static final float PHASE3_MUSIC_VOLUME = 1f;
     private static final float BATTLE_BPM = 172f;
     private static final float BEAT_OFFSET = 0.051f;
     private static final String ENEMY_NAME = "Austin E. Araw";
     private static final int ENEMY_MAX = 80;
-    private static final int ENEMY_MAX_2 = 120;
-    private static final int ENEMY_MAX_3 = 160;
-    // phase 2: 183.58 bpm, body sa bar 16 (20.94s). gothic title sa tahimik
-    private static final float P2_INTRO_TIME = 3.6f;
-    private static final float P3_INTRO_TIME = 3.6f;
+    private static final int ENEMY_MAX_2 = 160;
+    private static final int ENEMY_MAX_3 = 100;
+    private static final float PHASE_INTRO_TIME = 3.6f;
     // naka-align sa loudness peaks. 27.74s at 42.75s, dati sumasabog bago ang hit
-    private static final float[] P3_GLITCH_HITS = {
+    private static final float[] P2_GLITCH_HITS = {
         27.720f, 37.370f, 42.720f, 46.995f, 51.810f, 56.615f, 61.425f, 65.785f, 70.750f
     };
-    private static final float P3_GLITCH_DURATION = 0.36f;
-    private static final float P3_MAYDAY_START = 10f, P3_MAYDAY_END = 20f, P3_MAYDAY_STROBE = 0.48f;
-    private static final float P3_MAYDAY_CYCLE = 3.15f, P3_MAYDAY_SWEEP = 2.4f;
-    // !battle dilim ang pumipili ng phase 2
-    private static final String PHASE_TWO_PATTERN = "dilim";
-    private static final String PHASE_THREE_PATTERN = "sigaw";
+    private static final float P2_GLITCH_DURATION = 0.36f;
+    private static final float P2_MAYDAY_START = 10f, P2_MAYDAY_END = 20f, P2_MAYDAY_STROBE = 0.48f;
+    private static final String PHASE_TWO_PATTERN = "sigaw";
     private static final int TRUST_NEEDED = 3;
     private static final int GRAIN_SIZE = 256;
 
@@ -109,10 +107,17 @@ public class AustineBossBattle extends ScreenAdapter {
     private static final Color CHOICE_ON = new Color(0.98f, 0.95f, 0.88f, 1f);
     private static final Color CHOICE_OFF = new Color(0.62f, 0.6f, 0.57f, 1f);
 
-    private static final String[] MENU_LABELS = { "ATTACK", "DEFEND", "REASON" };
-    private static final String[] QUICK_LABELS = { "LOG", "AUTO", "SKIP", "PHASE2", "PHASE3", "MENU" };
-    private static final float QM_PHASE2_W = 116f;
-    private static final float QM_PHASE3_W = 116f;
+    private static final String[] MENU_LABELS = { "ATTACK", "DEFEND", "MERCY" };
+    private static final int MERCY_OPTION = 2;
+    private static final String[] QUICK_LABELS = {
+        "LOG", "AUTO", "SKIP", "P1", "P2", "P3", "LUNA", "MENU"
+    };
+    private static final String[] QUICK_LABELS_RELEASE = { "LOG", "AUTO", "SKIP", "MENU" };
+    // debug: saklaw ng phase-jump buttons sa loob ng quick menu
+    private static final int QM_PHASE_FIRST = 3;
+    private static final int QM_PHASE_COUNT = 3;
+    private static final int QM_LUNA = QM_PHASE_FIRST + QM_PHASE_COUNT;
+    private static final float QM_PHASE_W = 54f;
     private static final String MONO_VERT =
         "attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec2 a_texCoord0;\n"
             + "uniform mat4 u_projTrans;\nvarying vec4 v_color;\nvarying vec2 v_texCoords;\n"
@@ -144,18 +149,18 @@ public class AustineBossBattle extends ScreenAdapter {
         "* Hindi gumagalaw ang anino, pero lumalaki ito.",
         "* Tahimik. Masyadong tahimik."
     };
-    private static final String[] REASON_LINES = {
-        "* Kinausap mo ang anino. Parang may nakikinig.",
-        "* Ipinaliwanag mo ang lahat. Bumagal ang yabag.",
-        "* Inabot mo ang kamay mo. Tumigil ang anino."
-    };
+    private static final String MERCY_LINE = "* You lower your weapon and offer mercy.";
 
     // battle phases
     private static final int B_NONE = 0, B_INTRO = 1, B_MENU = 2, B_RESULT = 3, B_SHRINK = 4,
-        B_DODGE = 5, B_GROW = 6,         B_DEAD = 7, B_END = 8, B_P2_INTRO = 9, B_P3_INTRO = 10;
+        B_DODGE = 5, B_GROW = 6, B_DEAD = 7, B_END = 8, B_P2_INTRO = 9, B_P3_INTRO = 10,
+        B_FAKE_DEAD = 11;
 
     // objects
     private final Main game;
+    private final int saveSlot;
+    private float savedPlaySeconds;
+    private float saveTimer;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new ExtendViewport(Main.WORLD_WIDTH, Main.WORLD_HEIGHT, camera);
     private final Matrix4 arenaTransform = new Matrix4();
@@ -175,6 +180,8 @@ public class AustineBossBattle extends ScreenAdapter {
     private final GlyphLayout glyph = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
     private final Color tempColor = new Color();
+    private Cursor hiddenCursor;
+    private boolean systemCursorHidden;
     private final DialogueRunner runner;
     private final BattleArena arena = new BattleArena();
 
@@ -190,7 +197,8 @@ public class AustineBossBattle extends ScreenAdapter {
     private int selectedChoice;
     private int hoveredChoice = -1;
     private boolean choiceKeyboardFocused;
-    private boolean auto, skipMode, leaving, transitioned, confirmQuit, logOpen;
+    private boolean auto, skipMode, leaving, leavingToLuna, transitioned, confirmQuit, logOpen,
+        debugButtonsOpen;
     private int logScroll;
     private final List<String> logSpeaker = new ArrayList<String>();
     private final List<String> logText = new ArrayList<String>();
@@ -206,12 +214,24 @@ public class AustineBossBattle extends ScreenAdapter {
     // paraan ng pag-mapa ng cursor papasok sa arena
     private float arenaViewCx, arenaViewCy, arenaPivotX, arenaPivotY, arenaRot, arenaScale = 1f;
     private boolean arenaPointerReady;
-    private int menuSel, enemyHp = ENEMY_MAX, trust, round;
+    private int menuSel, enemyHp = ENEMY_MAX, trust, round, deaths;
     private boolean defending, battleMusicStarted, openingPending, openingRoundActive;
-    private boolean phaseTwo, phaseThree;
-    private boolean phaseTwoOpened, phaseThreeOpened;
-    private float impactT, impactStrength, fxTime, finaleImpactT, finaleBars, monoT, monoLen, monoStrength;
-    private int p3HitIdx, maydayStrobe = -1;
+    private boolean phaseTwo, phaseThree, phaseThreeOpened, phaseTwoOpened, phaseEnding;
+    private float charShakeAmp, voiceGlitchT, hintT;
+    private float fakeT, shatterT = -1f;
+    private boolean fakeHold, shatterCapture;
+    private TextureRegion shatterShot;
+    private static final int SH_COLS = 16, SH_ROWS = 9;
+    private static final float SHATTER_LEN = 1.35f;
+    private static final float P3_FAKE_DEATH_TIME = 5f;
+    private static final float P3_VOICE_END = 11.4f;
+    private final float[] tileVx = new float[SH_COLS * SH_ROWS], tileVy = new float[SH_COLS * SH_ROWS],
+        tileRot = new float[SH_COLS * SH_ROWS];
+    private final boolean[] optBroken = new boolean[3];
+    private final float[] optBreakT = new float[3];
+    private float p3MenuDoneT = -1f;
+    private float impactT, impactStrength, fxTime, monoT, monoLen, monoStrength;
+    private int p2HitIdx, maydayStrobe = -1;
     private float glitchTextT;
     private float maydayCinema;
     private String battlePattern = "default", outcome;
@@ -249,7 +269,13 @@ public class AustineBossBattle extends ScreenAdapter {
     private float pressureT;
 
     public AustineBossBattle(Main game) {
+        this(game, -1, null, 0f);
+    }
+
+    public AustineBossBattle(Main game, int saveSlot, String chapter, float playSeconds) {
         this.game = game;
+        this.saveSlot = saveSlot;
+        this.savedPlaySeconds = Math.max(0f, playSeconds);
 
         background = loadTexture("Images/Backgrounds/Gameplay/BackgroundTest.png");
         topLine = loadTexture("Images/UI/Menu/TOPLINE1.png");
@@ -260,9 +286,15 @@ public class AustineBossBattle extends ScreenAdapter {
         vignette = MenuTextures.vignette();
 
         // isang folder kada character: Images/Characters/<NAME>/{Sprites,Portraits}
-        sprites.put("normal", loadTexture("Images/Characters/MARIA/Sprites/normal.png"));
-        sprites.put("nakikinig", loadTexture("Images/Characters/MARIA/Sprites/nakikinig.png"));
+        sprites.put("normal", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_bandageOff.png"));
+        sprites.put("bandageoff", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_bandageOff.png"));
+        sprites.put("screaming", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_screaming.png"));
+        sprites.put("screaming_bandageoff",
+            loadTexture("Images/Characters/AUSTINE/Sprites/Austine_Screaming_bandageOff.png"));
+        sprites.put("angry", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_Angry.png"));
         portraits.put("MARIA", loadTexture("Images/Characters/MARIA/Portraits/minipfp.png"));
+        // placeholder frame art hangga't wala pang sariling portrait si Mark
+        portraits.put("MARK", loadTexture("Images/Characters/MARIA/Portraits/minipfp.png"));
         // portrait by speaker name, dagdag lang ng file
 
         for (String name : TAROT_CARD_NAMES) {
@@ -325,7 +357,7 @@ public class AustineBossBattle extends ScreenAdapter {
             });
         } else {
             Gdx.app.error("AustineBossBattle",
-                "Phase 2 music not found: " + ost2.path() + ". Add Austine Phase 2.mp3 to Audio/Music.");
+                "Phase 2 music not found: " + ost2.path() + ". Add Austine Phase 3.mp3 to Audio/Music.");
             phaseTwoMusic = null;
         }
         FileHandle ost3 = Gdx.files.internal(BATTLE_OST_3);
@@ -334,20 +366,17 @@ public class AustineBossBattle extends ScreenAdapter {
             phaseThreeMusic.setLooping(false);
             phaseThreeMusic.setVolume(0f);
             phaseThreeMusic.setOnCompletionListener(new Music.OnCompletionListener() {
-                @Override
-                public void onCompletion(Music music) {
-                    battleMusicEnded = true;
-                }
+                @Override public void onCompletion(Music music) { battleMusicEnded = true; }
             });
         } else {
             Gdx.app.error("AustineBossBattle",
-                "Phase 3 music not found: " + ost3.path() + ". Add Austine Phase 3.mp3 to Audio/Music.");
+                "Phase 3 music not found: " + ost3.path() + ". Add Austine Phase 4.mp3 to Audio/Music.");
             phaseThreeMusic = null;
         }
-
         arena.configure(BATTLE_BPM, BEAT_OFFSET);
         arena.loadVis(Gdx.files.internal(BATTLE_VIS));
         runner = new DialogueRunner(DialogueScript.load(Gdx.files.internal(SCRIPT_FILE)));
+        if (chapter != null) runner.startAtChapter(chapter);
         shownExpression = runner.expression();
     }
 
@@ -379,7 +408,7 @@ public class AustineBossBattle extends ScreenAdapter {
     }
 
     private void playCardSound(Sound sound, float volume) {
-        if (sound != null) sound.play(volume * GameSettings.sfx);
+        if (sound != null) sound.play(volume * GameSettings.sfxVolume());
     }
 
     private BitmapFont makeFont(FreeTypeFontGenerator generator, int size) {
@@ -421,6 +450,15 @@ public class AustineBossBattle extends ScreenAdapter {
                 }
                 if (chapterActive()) {
                     if (k == Input.Keys.SPACE || k == Input.Keys.ENTER) skipChapter();
+                    return true;
+                }
+                if (GameSettings.DEBUG && k == Input.Keys.U) {
+                    debugButtonsOpen = !debugButtonsOpen;
+                    return true;
+                }
+                int debugPhase = debugPhaseKey(k);
+                if (debugPhase > 0) {
+                    jumpToPhase(debugPhase);
                     return true;
                 }
                 if (battlePhase != B_NONE) return battleKey(k);
@@ -476,7 +514,8 @@ public class AustineBossBattle extends ScreenAdapter {
                     return true;
                 }
                 if (quickVisible()) {
-                    for (int i = 0; i < QUICK_LABELS.length; i++) {
+                    String[] labels = quickLabels();
+                    for (int i = 0; i < labels.length; i++) {
                         float buttonX = quickButtonX(i);
                         if (hit(buttonX, qmY, quickButtonWidth(i), QM_H)) {
                             quickAction(i);
@@ -520,6 +559,28 @@ public class AustineBossBattle extends ScreenAdapter {
             && x < Gdx.graphics.getWidth() && y < Gdx.graphics.getHeight();
     }
 
+    private void updateSystemCursor() {
+        boolean hide = GameSettings.battleMouse && battlePhase == B_DODGE
+            && !confirmQuit && !logOpen && game.isWindowActive();
+        if (hide == systemCursorHidden) return;
+        if (hide) {
+            if (hiddenCursor == null) {
+                Pixmap cursorPixmap = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
+                cursorPixmap.setColor(0f, 0f, 0f, 0f);
+                cursorPixmap.fill();
+                try {
+                    hiddenCursor = Gdx.graphics.newCursor(cursorPixmap, 0, 0);
+                } finally {
+                    cursorPixmap.dispose();
+                }
+            }
+            Gdx.graphics.setCursor(hiddenCursor);
+        } else {
+            Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
+        }
+        systemCursorHidden = hide;
+    }
+
     // camera space -> loob ng arena, para sumunod ang puso sa cursor
     private void updateArenaPointer(boolean available) {
         if (battlePhase == B_NONE || !available || !arenaPointerReady || arenaScale <= 0.0001f) {
@@ -542,6 +603,11 @@ public class AustineBossBattle extends ScreenAdapter {
         confirmQuit = false;
     }
 
+    private void leaveToLunaPhaseOne() {
+        leavingToLuna = true;
+        leave();
+    }
+
     private void openLog() {
         logOpen = true;
         logScroll = 0;
@@ -556,18 +622,54 @@ public class AustineBossBattle extends ScreenAdapter {
     }
 
     private void quickAction(int i) {
+        if (isPhaseButton(i)) {
+            jumpToPhase(i - QM_PHASE_FIRST + 1);
+            return;
+        }
+        if (GameSettings.DEBUG && debugButtonsOpen && i == QM_LUNA) {
+            leaveToLunaPhaseOne();
+            return;
+        }
         if (i == 0) openLog();
         else if (i == 1) { auto = !auto; autoTimer = 0f; }
         else if (i == 2) skipMode = !skipMode;
-        else if (i == 3) startPhaseTwo(true);
-        else if (i == 4) startPhaseThree(true);
         else confirmQuit = true;
     }
 
+    private boolean isPhaseButton(int i) {
+        return GameSettings.DEBUG && debugButtonsOpen
+            && i >= QM_PHASE_FIRST && i < QM_PHASE_FIRST + QM_PHASE_COUNT;
+    }
+
+    private String[] quickLabels() {
+        return GameSettings.DEBUG && debugButtonsOpen ? QUICK_LABELS : QUICK_LABELS_RELEASE;
+    }
+
+    // debug lang: deretso sa phase, walang balik sa simula ng laban
+    private void jumpToPhase(int phase) {
+        deaths = 0;
+        if (phase == 2) startPhaseTwo(false);
+        else if (phase == 3) startPhaseThree(false);
+        else startBattle("default");
+    }
+
+    private int debugPhaseKey(int k) {
+        if (!GameSettings.DEBUG) return 0;
+        if (k == Input.Keys.F5) return 1;
+        if (k == Input.Keys.F6) return 2;
+        if (k == Input.Keys.F7) return 3;
+        return 0;
+    }
+
     private float quickButtonWidth(int i) {
-        if (i == 3) return QM_PHASE2_W;
-        if (i == 4) return QM_PHASE3_W;
-        return QM_W;
+        return isPhaseButton(i) ? QM_PHASE_W : QM_W;
+    }
+
+    private float quickMenuWidth() {
+        String[] labels = quickLabels();
+        float width = (labels.length - 1) * QM_GAP;
+        for (int i = 0; i < labels.length; i++) width += quickButtonWidth(i);
+        return width;
     }
 
     private float quickButtonX(int i) {
@@ -685,8 +787,7 @@ public class AustineBossBattle extends ScreenAdapter {
         arena.setSafeRect(battleSafeX, battleSafeY, battleSafeW, battleSafeH);
         arenaY = panelY;
 
-        qmX0 = visX + visW - 28f
-            - (4 * QM_W + QM_PHASE2_W + QM_PHASE3_W + 5 * QM_GAP);
+        qmX0 = visX + visW - 28f - quickMenuWidth();
         qmY = visY + visH - 34f;
 
         cqYesX = visX + visW / 2f - 190f;
@@ -756,6 +857,7 @@ public class AustineBossBattle extends ScreenAdapter {
             String[] parts = cur.text.split("\\|", 2);
             chapterCard = parts[0].trim().toUpperCase(Locale.ROOT);
             chapterTitle = parts.length > 1 ? parts[1].trim() : "";
+            saveProgress();
         }
 
         chapterT += d;
@@ -774,7 +876,9 @@ public class AustineBossBattle extends ScreenAdapter {
     }
 
     private int enemyMax() {
-        return phaseThree ? ENEMY_MAX_3 : phaseTwo ? ENEMY_MAX_2 : ENEMY_MAX;
+        if (phaseThree) return ENEMY_MAX_3;
+        if (phaseTwo) return ENEMY_MAX_2;
+        return ENEMY_MAX;
     }
 
     private float songPosition() {
@@ -787,8 +891,9 @@ public class AustineBossBattle extends ScreenAdapter {
         battlePattern = pattern;
         phaseTwo = PHASE_TWO_PATTERN.equals(pattern);
         phaseThree = PHASE_THREE_PATTERN.equals(pattern);
-        phaseTwoOpened = false;
         phaseThreeOpened = false;
+        resetPhaseThreeStage();
+        phaseTwoOpened = false;
         if (phaseThree) {
             arena.usePhaseThree();
             arena.loadVis(Gdx.files.internal(BATTLE_VIS_3));
@@ -809,7 +914,7 @@ public class AustineBossBattle extends ScreenAdapter {
         battlePhase = B_SHRINK;
         phaseT = 0f;
         monoT = monoLen = monoStrength = 0f;
-        p3HitIdx = 0;
+        p2HitIdx = 0;
         glitchTextT = 0f;
         maydayStrobe = -1;
         battleMix = 0f;
@@ -820,28 +925,24 @@ public class AustineBossBattle extends ScreenAdapter {
         nextSeq = 0;
         curSeq = 0;
         seqTitleT = 0f;
-        finaleImpactT = 1.2f;
-        finaleBars = 0f;
         pickSeconds = 4f;
         defending = false;
         openingPending = !phaseTwo && !phaseThree;
         openingRoundActive = false;
         outcome = null;
+        phaseEnding = false;
         menuSel = 0;
         arena.resetHp();
         auto = false;
         skipMode = false;
         characterShakeTime = SHAKE_TIME;
         bRich = null;
-        // phase 2/3 simula pag sara ng box, para sabay ang title at chart
         if (!phaseTwo && !phaseThree) startBattleMusic();
     }
 
     private void retryBattle() {
-        if (phaseThree) {
-            startPhaseThree(false);
-            return;
-        }
+        deaths++;
+        if (phaseThree) { startPhaseThree(false); return; }
         if (phaseTwo) {
             startPhaseTwo(false);
             return;
@@ -866,7 +967,7 @@ public class AustineBossBattle extends ScreenAdapter {
 
     // phase 3 pinakamalakas, isang hakbang pababa ang iba
     private float battleMusicGain() {
-        return phaseThree ? PHASE3_MUSIC_VOLUME : BATTLE_MUSIC_VOLUME;
+        return (phaseTwo || phaseThree) ? PHASE3_MUSIC_VOLUME : BATTLE_MUSIC_VOLUME;
     }
 
     private void startBattleMusic() {
@@ -878,7 +979,7 @@ public class AustineBossBattle extends ScreenAdapter {
         m.stop();
         m.setPosition(0f);
         battleMusicMix = 1f;
-        m.setVolume(battleMusicGain() * GameSettings.music);
+        m.setVolume(battleMusicGain() * GameSettings.musicVolume());
         m.play();
     }
 
@@ -886,7 +987,7 @@ public class AustineBossBattle extends ScreenAdapter {
         Music m = activeMusic();
         if (m == null) return;
         // song-locked, kaya patayin ang kanta pag umalis
-        if (confirmQuit || logOpen) {
+        if (confirmQuit || logOpen || fakeHold) {
             if (m.isPlaying()) {
                 m.pause();
                 musicHeld = true;
@@ -910,7 +1011,7 @@ public class AustineBossBattle extends ScreenAdapter {
                 battleMusicStarted = false;
             }
         }
-        m.setVolume(battleMusicMix * battleMusicGain() * GameSettings.music);
+        m.setVolume(battleMusicMix * battleMusicGain() * GameSettings.musicVolume());
     }
 
     // oras para pumili = natitira bago ang susunod na boundary
@@ -927,11 +1028,23 @@ public class AustineBossBattle extends ScreenAdapter {
         menuSel = 0;
         pickSeconds = computePickSeconds();
         arena.heal(MENU_HEAL);
-        setBattleText(menuFlavor());
+        if (phaseEnding) {
+            if (phaseThree) {
+                Arrays.fill(optBroken, false);
+                Arrays.fill(optBreakT, 0f);
+            }
+            setBattleText("* The phase is over. What will you do?");
+        } else if (phaseThree) {
+            Arrays.fill(optBroken, false);
+            Arrays.fill(optBreakT, 0f);
+            p3MenuDoneT = -1f;
+            setBattleText("* No. You must survive.");
+        } else setBattleText(menuFlavor());
     }
 
     // kung walang natapos, kung sino ang nauna, sya na
     private void resolveOutcome() {
+        if (phaseThree) { outcome = "survived"; return; }
         float trustFrac = trust / (float) TRUST_NEEDED;
         float harmFrac = (enemyMax() - enemyHp) / (float) enemyMax();
         outcome = trustFrac >= harmFrac ? "spared" : "killed";
@@ -939,8 +1052,9 @@ public class AustineBossBattle extends ScreenAdapter {
 
     private void chooseBattleAction(int i) {
         int optionCount = battleOptionCount();
-        if (i < 0 || i >= optionCount) return;
+        if (i < 0 || i >= optionCount || !isBattleOptionEnabled(i)) return;
         menuSel = i;
+        if (phaseThree && !phaseEnding) { breakOption(i); return; }
         String result;
         if (i == 0) {
             int dmg = MathUtils.random(24, 32);
@@ -954,11 +1068,13 @@ public class AustineBossBattle extends ScreenAdapter {
             }
         } else if (i == 1) {
             defending = true;
-            result = "* You didn't attack. Next swing is weaker.";
-        } else if (i == 2) {
-            trust++;
-            result = REASON_LINES[Math.min(trust, REASON_LINES.length) - 1];
-            if (trust >= TRUST_NEEDED) outcome = "spared";
+            result = phaseEnding
+                ? "* You lower your guard as the phase comes to an end."
+                : "* You didn't attack. Next swing is weaker.";
+        } else if (i == MERCY_OPTION) {
+            trust = TRUST_NEEDED;
+            outcome = "spared";
+            result = MERCY_LINE;
         } else {
             return;
         }
@@ -967,9 +1083,115 @@ public class AustineBossBattle extends ScreenAdapter {
         phaseT = 0f;
     }
 
+    private void breakOption(int i) {
+        if (i < 0 || i >= optBroken.length || optBroken[i]
+            || !isBattleOptionEnabled(i)) return;
+        optBroken[i] = true;
+        optBreakT[i] = 0f;
+        shakeAmount = Math.max(shakeAmount, 1.1f);
+        triggerImpactFrame(0.45f);
+        if (blip != null) blip.play(0.9f * GameSettings.sfxVolume(), 0.2f, 0f);
+        boolean all = true;
+        for (int j = 0; j < optBroken.length; j++) {
+            if (isBattleOptionEnabled(j)) all &= optBroken[j];
+        }
+        if (all) { p3MenuDoneT = 0f; setBattleText("* ..."); }
+        else setBattleText("* It won't work.");
+    }
+
+    private void updateFakeMenu(float d) {
+        for (int i = 0; i < optBroken.length; i++) if (optBroken[i]) optBreakT[i] += d;
+        if (p3MenuDoneT >= 0f) {
+            p3MenuDoneT += d;
+            if (p3MenuDoneT > 1.1f) afterResult();
+        } else if (phaseT >= pickSeconds) {
+            for (int i = 0; i < optBroken.length; i++) {
+                if (isBattleOptionEnabled(i)) breakOption(i);
+            }
+        }
+    }
+
+    private void updatePhaseThreeStage(float d) {
+        hintT = Math.max(0f, hintT - d);
+        if (shatterT >= 0f) {
+            shatterT += d;
+            if (shatterT > SHATTER_LEN) { shatterT = -1f; disposeShatter(); }
+        }
+        if (battlePhase == B_NONE || battlePhase == B_END) { charShakeAmp = 0f; return; }
+        float pos = songPosition();
+        boolean voice = pos >= 0f && pos < P3_VOICE_END && battlePhase != B_FAKE_DEAD;
+        charShakeAmp += ((voice ? 1f : 0f) - charShakeAmp) * Math.min(1f, d * (voice ? 8f : 3f));
+        if (voice) {
+            voiceGlitchT -= d;
+            if (voiceGlitchT <= 0f) {
+                voiceGlitchT = 0.1f + MathUtils.random() * 0.3f;
+                monoLen = 0.08f + MathUtils.random() * 0.14f;
+                monoT = monoLen;
+                monoStrength = 0.3f;
+                if (blip != null) blip.play(0.4f * GameSettings.sfxVolume(),
+                    0.12f + MathUtils.random() * 0.35f, MathUtils.random() * 2f - 1f);
+            }
+        }
+        if (arena.consumeMonochromeCue()) {
+            monoLen = 0.28f;
+            monoT = monoLen;
+            monoStrength = 1f;
+            triggerImpactFrame(0.6f);
+            shakeAmount = Math.max(shakeAmount, 1.4f);
+        }
+        float bs = arena.consumeBlast();
+        if (bs > 0f) shakeAmount = Math.max(shakeAmount, 0.38f * bs);
+        if (arena.consumeColorHint()) hintT = 4.5f;
+    }
+
+    private void beginFakeDeath() {
+        battlePhase = B_FAKE_DEAD;
+        fakeT = 0f;
+        fakeHold = true;
+        disposeShatter();
+        shatterCapture = false;
+        shatterT = -1f;
+        monoT = 0f;
+        shakeAmount = 2.2f;
+        flash = 1f;
+        hitFlash = 1f;
+        triggerImpactFrame(1f);
+    }
+
+    private void endFakeDeath() {
+        arena.reviveFromFake();
+        fakeHold = false;
+        battlePhase = B_DODGE;
+        initShatter();
+        shatterT = 0f;
+        triggerImpactFrame(1f);
+        shakeAmount = 3f;
+        flash = 1f;
+        hitFlash = 0.6f;
+    }
+
+    private void initShatter() {
+        float ix = visX + visW * 0.5f, iy = visY + visH * 0.5f;
+        float tw = visW / SH_COLS, th = visH / SH_ROWS;
+        for (int r = 0; r < SH_ROWS; r++) {
+            for (int c = 0; c < SH_COLS; c++) {
+                int i = r * SH_COLS + c;
+                float dx = visX + (c + 0.5f) * tw - ix, dy = visY + (r + 0.5f) * th - iy;
+                float dist = Math.max(30f, (float) Math.sqrt(dx * dx + dy * dy));
+                float spd = 240f + MathUtils.random() * 520f + 90000f / (dist + 120f);
+                tileVx[i] = dx / dist * spd + (MathUtils.random() - 0.5f) * 140f;
+                tileVy[i] = dy / dist * spd + 120f + MathUtils.random() * 200f;
+                tileRot[i] = (MathUtils.random() - 0.5f) * 460f;
+            }
+        }
+    }
+
     private void afterResult() {
         phaseT = 0f;
-        if (outcome != null) {
+        if (phaseEnding && outcome == null) {
+            resolveOutcome();
+            battlePhase = B_END;
+        } else if (outcome != null) {
             battlePhase = B_END;
         } else {
             battlePhase = B_SHRINK;
@@ -984,21 +1206,27 @@ public class AustineBossBattle extends ScreenAdapter {
         battleMix = 0f;
         battleUi = 0f;
         monoT = monoLen = monoStrength = 0f;
-        p3HitIdx = 0;
+        p2HitIdx = 0;
         glitchTextT = 0f;
         maydayStrobe = -1;
-        // pwedeng mag-umpisa ng laban sa labas ng script (PHASE2/PHASE3). i-check muna bago complete
+        // A debug-started phase may not have a script battle node to complete.
         if (cur != null && cur.type == DialogueScript.Type.BATTLE) runner.completeBattle();
     }
 
     private boolean battleKey(int k) {
+        int debugPhase = debugPhaseKey(k);
+        if (debugPhase > 0) {
+            jumpToPhase(debugPhase);
+            return true;
+        }
+        if (battlePhase == B_FAKE_DEAD) return true;
         if (battlePhase == B_P2_INTRO || battlePhase == B_P3_INTRO) {
-            if (phaseT > 0.4f) phaseT = battlePhase == B_P3_INTRO ? P3_INTRO_TIME : P2_INTRO_TIME;
+            if (phaseT > 0.4f) phaseT = PHASE_INTRO_TIME;
             return true;
         }
         if (battlePhase == B_MENU) {
-            if (k == Input.Keys.LEFT || k == Input.Keys.A) menuSel = (menuSel + MENU_LABELS.length - 1) % MENU_LABELS.length;
-            else if (k == Input.Keys.RIGHT || k == Input.Keys.D) menuSel = (menuSel + 1) % MENU_LABELS.length;
+            if (k == Input.Keys.LEFT || k == Input.Keys.A) moveBattleMenuSelection(-1);
+            else if (k == Input.Keys.RIGHT || k == Input.Keys.D) moveBattleMenuSelection(1);
             else if (k >= Input.Keys.NUM_1 && k < Input.Keys.NUM_1 + MENU_LABELS.length) {
                 chooseBattleAction(k - Input.Keys.NUM_1);
             }
@@ -1016,8 +1244,9 @@ public class AustineBossBattle extends ScreenAdapter {
     }
 
     private void battleClick() {
+        if (battlePhase == B_FAKE_DEAD) return;
         if (battlePhase == B_P2_INTRO || battlePhase == B_P3_INTRO) {
-            if (phaseT > 0.4f) phaseT = battlePhase == B_P3_INTRO ? P3_INTRO_TIME : P2_INTRO_TIME;
+            if (phaseT > 0.4f) phaseT = PHASE_INTRO_TIME;
             return;
         }
         if (battlePhase == B_MENU) {
@@ -1039,41 +1268,61 @@ public class AustineBossBattle extends ScreenAdapter {
         return MENU_LABELS.length;
     }
 
+    private boolean isBattleOptionEnabled(int index) {
+        return index != MERCY_OPTION || phaseEnding;
+    }
+
+    private void moveBattleMenuSelection(int direction) {
+        int candidate = menuSel;
+        for (int i = 0; i < MENU_LABELS.length; i++) {
+            candidate = (candidate + direction + MENU_LABELS.length) % MENU_LABELS.length;
+            if (isBattleOptionEnabled(candidate)) {
+                menuSel = candidate;
+                return;
+            }
+        }
+    }
+
     private int battleOptionAt() {
         for (int i = 0; i < battleOptionCount(); i++) {
+            if (!isBattleOptionEnabled(i)) continue;
             if (hit(optionCenterX(i) - 100f, panelY + 10f, 200f, 60f)) return i;
         }
         return -1;
     }
 
-    // phase 2 mula zero: title sa tahimik na 15 bars, sabog sa bar 16
     private void startPhaseTwo(boolean withIntro) {
+        battlePattern = PHASE_TWO_PATTERN;
         phaseTwo = true;
         phaseThree = false;
+        phaseTwoOpened = true;
         phaseThreeOpened = false;
+        fakeHold = false;
         battleMusicStarted = false;
         if (battleMusic != null) battleMusic.stop();
-        if (phaseThreeMusic != null) phaseThreeMusic.stop();
         if (phaseTwoMusic != null) {
             phaseTwoMusic.stop();
             phaseTwoMusic.setPosition(0f);
         }
+        if (phaseThreeMusic != null) phaseThreeMusic.stop();
         enemyHp = ENEMY_MAX_2;
         trust = 0;
         round = 0;
         nextSeq = 0;
         curSeq = 0;
         seqTitleT = 0f;
-        finaleImpactT = 1.2f;
-        finaleBars = 0f;
         pickSeconds = 4f;
         defending = false;
         openingPending = false;
         openingRoundActive = true;
         outcome = null;
+        phaseEnding = false;
         menuSel = 0;
         bRich = null;
-        phaseTwoOpened = true;
+        monoT = monoLen = monoStrength = 0f;
+        p2HitIdx = 0;
+        glitchTextT = 0f;
+        maydayStrobe = -1;
         arena.usePhaseTwo();
         arena.loadVis(Gdx.files.internal(BATTLE_VIS_2));
         arena.resetHp();
@@ -1081,41 +1330,10 @@ public class AustineBossBattle extends ScreenAdapter {
         battleMix = 1f;
         phaseT = 0f;
         hitFlash = 0f;
-        monoT = monoLen = monoStrength = 0f;
-        p3HitIdx = 0;
-        glitchTextT = 0f;
-        maydayStrobe = -1;
-        startBattleMusic();
-        float pos = songPosition();
-        arena.startOpening(1f, pos >= 0f ? pos : 0f,
-            arenaX + 4f, arenaY + 4f, arenaS - 8f, arenaS - 8f);
-        battlePhase = withIntro ? B_P2_INTRO : B_DODGE;
-    }
-
-    // phase 2 galing sa dialogue (!battle dilim), nakasara na ang box
-    private void beginPhaseTwoOpening() {
-        phaseTwo = true;
-        phaseThree = false;
-        phaseThreeOpened = false;
-        if (battleMusic != null) battleMusic.stop();
-        if (phaseThreeMusic != null) phaseThreeMusic.stop();
-        if (phaseTwoMusic != null) {
-            phaseTwoMusic.stop();
-            phaseTwoMusic.setPosition(0f);
-        }
-        phaseTwoOpened = true;
-        battlePhase = B_P2_INTRO;
-        phaseT = 0f;
-        curSeq = 0;
-        nextSeq = 0;
-        openingPending = false;
-        openingRoundActive = true;
-        battleMusicEnded = false;
-        battleMix = 1f;
-        battleUi = 1f;
         startBattleMusic();
         arena.startOpening(1f, songPosition() >= 0f ? songPosition() : 0f,
             arenaX + 4f, arenaY + 4f, arenaS - 8f, arenaS - 8f);
+        battlePhase = withIntro ? B_P2_INTRO : B_DODGE;
     }
 
     private void startPhaseThree(boolean withIntro) {
@@ -1123,33 +1341,26 @@ public class AustineBossBattle extends ScreenAdapter {
         phaseTwo = false;
         phaseThree = true;
         phaseTwoOpened = false;
+        phaseThreeOpened = true;
         battleMusicStarted = false;
         if (battleMusic != null) battleMusic.stop();
         if (phaseTwoMusic != null) phaseTwoMusic.stop();
-        if (phaseThreeMusic != null) {
-            phaseThreeMusic.stop();
-            phaseThreeMusic.setPosition(0f);
-        }
+        if (phaseThreeMusic != null) { phaseThreeMusic.stop(); phaseThreeMusic.setPosition(0f); }
         enemyHp = ENEMY_MAX_3;
         trust = 0;
         round = 0;
         nextSeq = 0;
         curSeq = 0;
         seqTitleT = 0f;
-        finaleImpactT = 1.2f;
-        finaleBars = 0f;
         pickSeconds = 4f;
         defending = false;
         openingPending = false;
         openingRoundActive = true;
         outcome = null;
+        phaseEnding = false;
         menuSel = 0;
         bRich = null;
-        phaseThreeOpened = true;
-        monoT = monoLen = monoStrength = 0f;
-        p3HitIdx = 0;
-        glitchTextT = 0f;
-        maydayStrobe = -1;
+        resetPhaseThreeStage();
         arena.usePhaseThree();
         arena.loadVis(Gdx.files.internal(BATTLE_VIS_3));
         arena.resetHp();
@@ -1158,7 +1369,8 @@ public class AustineBossBattle extends ScreenAdapter {
         phaseT = 0f;
         hitFlash = 0f;
         startBattleMusic();
-        arena.startOpening(1f, songPosition() >= 0f ? songPosition() : 0f,
+        float pos = songPosition();
+        arena.startOpening(1f, pos >= 0f ? pos : 0f,
             arenaX + 4f, arenaY + 4f, arenaS - 8f, arenaS - 8f);
         battlePhase = withIntro ? B_P3_INTRO : B_DODGE;
     }
@@ -1166,13 +1378,11 @@ public class AustineBossBattle extends ScreenAdapter {
     private void beginPhaseThreeOpening() {
         phaseTwo = false;
         phaseThree = true;
+        phaseThreeOpened = true;
         if (battleMusic != null) battleMusic.stop();
         if (phaseTwoMusic != null) phaseTwoMusic.stop();
-        if (phaseThreeMusic != null) {
-            phaseThreeMusic.stop();
-            phaseThreeMusic.setPosition(0f);
-        }
-        phaseThreeOpened = true;
+        if (phaseThreeMusic != null) { phaseThreeMusic.stop(); phaseThreeMusic.setPosition(0f); }
+        resetPhaseThreeStage();
         battlePhase = B_P3_INTRO;
         phaseT = 0f;
         curSeq = 0;
@@ -1189,108 +1399,163 @@ public class AustineBossBattle extends ScreenAdapter {
             arenaX + 4f, arenaY + 4f, arenaS - 8f, arenaS - 8f);
     }
 
-    private boolean fxPhase() {
-        return battlePhase == B_SHRINK || battlePhase == B_DODGE || battlePhase == B_GROW || battlePhase == B_DEAD;
+    private void resetPhaseThreeStage() {
+        fakeHold = false;
+        fakeT = 0f;
+        shatterT = -1f;
+        shatterCapture = false;
+        disposeShatter();
+        charShakeAmp = 0f;
+        voiceGlitchT = 0.4f;
+        hintT = 0f;
+        monoT = monoLen = monoStrength = 0f;
+        Arrays.fill(optBroken, false);
+        Arrays.fill(optBreakT, 0f);
+        p3MenuDoneT = -1f;
     }
 
-    // signature ng phase 3: 9 mono hit, shake, impact frame, zoom sa puso
-    private void updatePhaseThreeHits(float d) {
+    private void disposeShatter() {
+        if (shatterShot != null) {
+            shatterShot.getTexture().dispose();
+            shatterShot = null;
+        }
+    }
+
+    private void beginPhaseTwoOpening() {
+        phaseTwo = true;
+        phaseThree = false;
+        phaseTwoOpened = true;
+        phaseThreeOpened = false;
+        fakeHold = false;
+        if (battleMusic != null) battleMusic.stop();
+        if (phaseThreeMusic != null) phaseThreeMusic.stop();
+        if (phaseTwoMusic != null) {
+            phaseTwoMusic.stop();
+            phaseTwoMusic.setPosition(0f);
+        }
+        battlePhase = B_P2_INTRO;
+        phaseT = 0f;
+        curSeq = 0;
+        nextSeq = 0;
+        openingPending = false;
+        openingRoundActive = true;
+        battleMusicEnded = false;
+        battleMix = 1f;
+        battleUi = 1f;
+        startBattleMusic();
+        arena.usePhaseTwo();
+        arena.loadVis(Gdx.files.internal(BATTLE_VIS_2));
+        arena.startOpening(1f, songPosition() >= 0f ? songPosition() : 0f,
+            arenaX + 4f, arenaY + 4f, arenaS - 8f, arenaS - 8f);
+    }
+
+    private boolean fxPhase() {
+        return battlePhase == B_SHRINK || battlePhase == B_DODGE || battlePhase == B_GROW
+            || battlePhase == B_DEAD || battlePhase == B_FAKE_DEAD
+            || battlePhase == B_P2_INTRO || battlePhase == B_P3_INTRO;
+    }
+
+    // Phase 2 signal breaks: timed mono hits, shake, impact frame, and heart zoom.
+    private void updatePhaseTwoHits(float d) {
         glitchTextT = Math.max(0f, glitchTextT - d);
         if (battlePhase == B_NONE || battlePhase == B_END) return;
         float pos = songPosition();
         if (pos < 0f) return;
-        while (p3HitIdx < P3_GLITCH_HITS.length && pos >= P3_GLITCH_HITS[p3HitIdx]) {
-            p3HitIdx++;
-            firePhaseThreeGlitch();
+        while (p2HitIdx < P2_GLITCH_HITS.length && pos >= P2_GLITCH_HITS[p2HitIdx]) {
+            p2HitIdx++;
+            firePhaseTwoGlitch();
         }
-        boolean mayday = pos >= P3_MAYDAY_START && pos < P3_MAYDAY_END;
-        int strobe = mayday ? (int) ((pos - P3_MAYDAY_START) / P3_MAYDAY_STROBE) : -1;
+        boolean mayday = pos >= P2_MAYDAY_START && pos < P2_MAYDAY_END;
+        int strobe = mayday ? (int) ((pos - P2_MAYDAY_START) / P2_MAYDAY_STROBE) : -1;
         if (strobe >= 0 && strobe != maydayStrobe && blip != null) {
-            blip.play(0.8f * GameSettings.sfx, (strobe & 1) == 0 ? 0.30f : 0.48f,
+            blip.play(0.8f * GameSettings.sfxVolume(), (strobe & 1) == 0 ? 0.30f : 0.48f,
                 (strobe & 1) == 0 ? -0.7f : 0.7f);
         }
         maydayStrobe = strobe;
     }
 
-    private void firePhaseThreeGlitch() {
-        monoLen = P3_GLITCH_DURATION;
+    private void firePhaseTwoGlitch() {
+        monoLen = P2_GLITCH_DURATION;
         monoT = monoLen;
         monoStrength = 1f;
         triggerImpactFrame(1f);
         shakeAmount = Math.max(shakeAmount, 6f);
         flash = Math.max(flash, 1f);
         hitFlash = Math.max(hitFlash, 0.9f);
-        glitchTextT = P3_GLITCH_DURATION;
+        glitchTextT = P2_GLITCH_DURATION;
         arena.signalBurst();
-        if (blip != null) blip.play(1f * GameSettings.sfx, 0.18f, 0f);
+        if (blip != null) blip.play(1f * GameSettings.sfxVolume(), 0.18f, 0f);
     }
 
     // 0..1 window ng MAYDAY, may slide in at out
     private float maydayCinemaTarget() {
         if (battlePhase == B_NONE || battlePhase == B_END) return 0f;
         float pos = songPosition();
-        if (pos < P3_MAYDAY_START || pos >= P3_MAYDAY_END) return 0f;
-        float u = Math.min((pos - P3_MAYDAY_START) / 0.6f, (P3_MAYDAY_END - pos) / 0.6f);
+        if (pos < P2_MAYDAY_START || pos >= P2_MAYDAY_END) return 0f;
+        float u = Math.min((pos - P2_MAYDAY_START) / 0.6f, (P2_MAYDAY_END - pos) / 0.6f);
         return MathUtils.clamp(u, 0f, 1f);
     }
 
-    // MAYDAY at SIGNAL LOST, sadyang basag ang dating
-    private void drawPhaseThreeSignal(SpriteBatch batch) {
+    // MAYDAY: parang voice caption lang, puro puting linya na sumisigaw on beat
+    private void drawPhaseTwoSignal(SpriteBatch batch) {
         float a = battleUi;
         if (a <= 0.01f) return;
         float pos = songPosition();
-        boolean mayday = pos >= P3_MAYDAY_START && pos < P3_MAYDAY_END;
-        if (mayday) {
-            float t = pos - P3_MAYDAY_START;
-            for (int i = 0; i < 3; i++) {
-                float cycleT = t - 0.2f - i * P3_MAYDAY_CYCLE;
-                drawMaydaySwipe(batch, cycleT, 0f, 0.36f,
-                    P3_MAYDAY_SWEEP - 0.48f, P3_MAYDAY_SWEEP,
-                    true, 0.70f, a);
-                drawMaydaySwipe(batch, cycleT, 0f, 0.36f,
-                    P3_MAYDAY_SWEEP - 0.48f, P3_MAYDAY_SWEEP,
-                    false, 0.32f, a);
+        if (pos >= P2_MAYDAY_START && pos < P2_MAYDAY_END) {
+            float t = pos - P2_MAYDAY_START;
+            int beat = (int) (t / P2_MAYDAY_STROBE);
+            float oldSX = titleFont.getData().scaleX, oldSY = titleFont.getData().scaleY;
+            titleFont.getData().setScale(oldSX * 1.45f, oldSY * 1.45f);
+            glyph.setText(titleFont, "MAYDAY MAYDAY");
+            float tw = glyph.width;
+            // Each call is thrown off alternating sides and fades as it leaves the screen.
+            for (int i = 0; i < 4; i++) {
+                int n = beat - i;
+                if (n < 0) continue;
+                float age = t - n * P2_MAYDAY_STROBE;
+                float life = P2_MAYDAY_STROBE * 2.1f;
+                float fly = ease(age / life);
+                float fade = 1f - ease((age - 0.18f) / (life - 0.18f));
+                float pop = MathUtils.clamp(age / 0.07f, 0f, 1f);
+                float al = fade * pop * a;
+                if (al <= 0.01f) continue;
+                float direction = (n & 1) == 0 ? -1f : 1f;
+                float travel = visW * 0.5f + tw * 0.6f;
+                float x = visX + (visW - tw) * 0.5f + direction * travel * fly;
+                float y = visY + visH * (0.58f - i * 0.12f);
+                titleFont.setColor(1f, 1f, 1f, al);
+                titleFont.draw(batch, "MAYDAY MAYDAY", x, y);
             }
+            titleFont.setColor(TEXT);
+            titleFont.getData().setScale(oldSX, oldSY);
         }
         if (glitchTextT > 0f) {
-            float g = MathUtils.clamp(glitchTextT / P3_GLITCH_DURATION, 0f, 1f);
+            float g = MathUtils.clamp(glitchTextT / P2_GLITCH_DURATION, 0f, 1f);
             drawGlitchWord(batch, "SIGNAL LOST", visX + visW / 2f, visY + visH * 0.52f, g * a);
         }
         batch.setColor(Color.WHITE);
     }
 
-    // malaking text, chroma split at punit
-    // isang side ng broadcast: pasok, strobe, swipe pabalik
-    private void drawMaydaySwipe(SpriteBatch batch, float t, float in0, float in1,
-                                 float out0, float out1, boolean fromLeft, float yFrac, float a) {
-        if (t < in0 || t > out1) return;
-        float k;
-        if (t < in1) k = ease((t - in0) / Math.max(0.01f, in1 - in0));
-        else if (t > out0) k = 1f - ease((t - out0) / Math.max(0.01f, out1 - out0));
-        else k = 1f;
-        if (k <= 0.001f) return;
-        float w = visW * 0.72f;
-        float slide = (1f - k) * (w + 80f);
-        float x = fromLeft ? visX + visW * 0.05f - slide : visX + visW * 0.95f - w + slide;
-        float y = visY + visH * yFrac - 34f;
-        float flick = 0.72f + 0.28f * (float) Math.sin(fxTime * 41f);
-        float vy = (float) Math.sin(fxTime * 57f) * 2f;
-        batch.setColor(0f, 0f, 0f, 0.92f * k * a);
-        batch.draw(pixel, x - 18f, y - 16f + vy, w + 36f, 96f);
-        batch.setColor(0.88f, 0.93f, 1f, 0.6f * k * a * flick);
-        batch.draw(pixel, x - 18f, y + 78f + vy, w + 36f, 2f);
-        batch.draw(pixel, x - 18f, y - 16f + vy, w + 36f, 2f);
-        float oldScaleX = titleFont.getData().scaleX;
-        float oldScaleY = titleFont.getData().scaleY;
-        titleFont.getData().setScale(oldScaleX * 1.8f, oldScaleY * 1.8f);
-        glyph.setText(titleFont, "MAYDAY!");
-        titleFont.setColor(1f, 1f, 1f, k * a * flick);
-        titleFont.draw(batch, "MAYDAY!", x + (w - glyph.width) / 2f + vy, y + 65f + vy);
-        titleFont.setColor(TEXT);
-        titleFont.getData().setScale(oldScaleX, oldScaleY);
-        uiFont.setColor(0.88f, 0.93f, 1f, 0.7f * k * a);
-        uiFont.draw(batch, fromLeft ? "ERR 0x1F  //  NO SIGNAL" : "CHANNEL LOST  //  0:10", x, y + 23f + vy);
-        uiFont.setColor(TEXT);
+    private void drawBrokenOption(SpriteBatch batch, String label, float x, float y,
+                                  float t, int idx, float alpha) {
+        float life = 0.8f;
+        if (t >= life) return;
+        float u = t / life;
+        glyph.setText(nameFont, label);
+        float w = glyph.width;
+        float a = alpha * (1f - u);
+        nameFont.setColor(0.93f, 0.90f, 0.82f, a);
+        nameFont.draw(batch, label, x + (float) Math.sin(t * 95f) * 4f * (1f - u), y - 80f * u * u);
+        batch.setColor(0.93f, 0.90f, 0.82f, a);
+        for (int j = 0; j < 18; j++) {
+            float ang = (j * 20f + idx * 7f) * MathUtils.degreesToRadians;
+            float spd = 70f + (j * 37 % 90);
+            float px = x + w * ((j * 13 % 18) / 17f) + MathUtils.cos(ang) * spd * t;
+            float py = y - 10f + MathUtils.sin(ang) * spd * t - 420f * t * t;
+            float s = 2f + (j % 3) * 1.5f;
+            batch.draw(pixel, px, py, s, s);
+        }
+        nameFont.setColor(TEXT);
         batch.setColor(Color.WHITE);
     }
 
@@ -1323,21 +1588,9 @@ public class AustineBossBattle extends ScreenAdapter {
         fxTime += d;
         impactT = Math.max(0f, impactT - d);
         monoT = Math.max(0f, monoT - d);
-        if (phaseTwo && battlePhase == B_DODGE && arena.spinFinale()) {
-            finaleImpactT -= d;
-            if (finaleImpactT <= 0f) {
-                triggerImpactFrame(0.6f + 0.3f * arena.finaleProgress());
-                finaleImpactT = 3.4f - 1.8f * arena.finaleProgress();
-            }
-        } else {
-            finaleImpactT = 1.2f;
-        }
-        float barTarget = (phaseTwo && battlePhase == B_DODGE && arena.spinFinale()) ? 1f : 0f;
-        finaleBars += (barTarget - finaleBars) * Math.min(1f,
-            d * (barTarget > finaleBars ? 18f : 10f));
         arena.setFxLive(fxPhase());
         float cameraFxTarget = fxPhase() ? 1f : 0f;        cameraFxBlend += (cameraFxTarget - cameraFxBlend) * Math.min(1f, d * (cameraFxTarget > cameraFxBlend ? 6f : 3.5f));
-        if (battlePhase != B_NONE) {
+        if (battlePhase != B_NONE && battlePhase != B_FAKE_DEAD) {
             syncArena();
             arena.tickVisual(d, songPosition());
         }
@@ -1345,12 +1598,18 @@ public class AustineBossBattle extends ScreenAdapter {
         shakeAmount = Math.max(0f, shakeAmount - d * 3.5f);
         seqTitleT = Math.max(0f, seqTitleT - d);
         updateBattleMusic(realDelta);
-        if (phaseThree) updatePhaseThreeHits(d);
-        float cinT = phaseThree ? maydayCinemaTarget() : 0f;
+        if (phaseTwo) {
+            updatePhaseTwoHits(d);
+            if (arena.consumePing() && blip != null) blip.play(0.6f * GameSettings.sfxVolume(), 1.9f, 0f);
+            if (arena.consumeBlindEdge() != 0) firePhaseTwoGlitch();
+        }
+        if (phaseThree) updatePhaseThreeStage(d);
+        float cinT = phaseTwo ? maydayCinemaTarget() : 0f;
         maydayCinema += (cinT - maydayCinema) * Math.min(1f, d * (cinT > maydayCinema ? 9f : 6f));
 
         if (battlePhase == B_NONE) {
             if (cur != null && cur.type == DialogueScript.Type.BATTLE && intro >= 0.8f && !leaving) {
+                deaths = 0;
                 startBattle(cur.text);
             }
             return;
@@ -1372,7 +1631,8 @@ public class AustineBossBattle extends ScreenAdapter {
                 break;
             case B_MENU:
                 phaseT += d;
-                if (phaseT >= pickSeconds) chooseBattleAction(1);
+                if (phaseThree && !phaseEnding) updateFakeMenu(d);
+                else if (phaseT >= pickSeconds) chooseBattleAction(1);
                 break;
             case B_RESULT:
                 if (battleTextDone()) {
@@ -1384,10 +1644,10 @@ public class AustineBossBattle extends ScreenAdapter {
                 battleMix = Math.min(1f, battleMix + d / BOX_SHRINK_TIME);
                 if (battleMix >= 1f) {
                     battlePhase = B_DODGE;
-                    if (phaseThree && !phaseThreeOpened) {
-                        beginPhaseThreeOpening();
-                    } else if (phaseTwo && !phaseTwoOpened) {
+                    if (phaseTwo && !phaseTwoOpened) {
                         beginPhaseTwoOpening();
+                    } else if (phaseThree && !phaseThreeOpened) {
+                        beginPhaseThreeOpening();
                     } else if (openingPending) {
                         openingPending = false;
                         openingRoundActive = true;
@@ -1414,7 +1674,7 @@ public class AustineBossBattle extends ScreenAdapter {
                     seqTitleT = SEQ_TITLE_TIME;
                     if (phaseTwo || phaseThree) triggerImpactFrame(0.85f);
                 }
-                if (phaseThree) arena.consumeMonochromeCue();
+                if (phaseTwo) arena.consumeMonochromeCue();
                 if (arena.consumeHit()) {
                     hitFlash = 1f;
                     shakeAmount = 1.0f;
@@ -1428,15 +1688,27 @@ public class AustineBossBattle extends ScreenAdapter {
                     dialogueShakeTime = SHAKE_TIME;
                 }
                 if (r == BattleArena.Result.DEAD) {
-                    battlePhase = B_DEAD;
-                    phaseT = 0f;
+                    if (phaseThree && arena.consumeFakeDeath()) {
+                        beginFakeDeath();
+                    } else {
+                        Gdx.app.log("BALANCE", "DIED in seq " + (curSeq + 1) + " "
+                            + arena.sequenceName(curSeq) + " at song " + songPosition());
+                        battlePhase = B_DEAD;
+                        phaseT = 0f;
+                    }
                 } else if (r == BattleArena.Result.DONE) {
+                    Gdx.app.log("BALANCE", (phaseThree ? "P3" : phaseTwo ? "P2" : "P1")
+                        + " seq " + (curSeq + 1) + "/" + arena.sequenceCount() + " "
+                        + arena.sequenceName(curSeq) + "  hits=" + arena.hitsThisRound()
+                        + "  hp=" + arena.hp() + "/" + BattleArena.MAX_HP + "  deaths=" + deaths);
                     if (openingRoundActive) {
                         openingRoundActive = false;
                         nextSeq = 1;
                         round++;
                     }
-                    if (nextSeq >= arena.sequenceCount() && outcome == null) resolveOutcome();
+                    if (nextSeq >= arena.sequenceCount() && outcome == null) {
+                        phaseEnding = true;
+                    }
                     battlePhase = B_GROW;
                 }
                 break;
@@ -1454,6 +1726,13 @@ public class AustineBossBattle extends ScreenAdapter {
             case B_DEAD:
                 phaseT += d;
                 break;
+            case B_FAKE_DEAD:
+                fakeT += d;
+                if (fakeT >= P3_FAKE_DEATH_TIME) {
+                    if (shatterShot != null) endFakeDeath();
+                    else shatterCapture = true;
+                }
+                break;
             case B_END:
                 phaseT += d;
                 if (phaseT > 0.7f) finishBattle();
@@ -1467,11 +1746,11 @@ public class AustineBossBattle extends ScreenAdapter {
                 if (pstarted >= 0) {
                     curSeq = pstarted;
                 }
-                if (phaseThree) arena.consumeMonochromeCue();
+                if (phaseTwo) arena.consumeMonochromeCue();
                 if (pr == BattleArena.Result.DEAD) {
                     battlePhase = B_DEAD;
                     phaseT = 0f;
-                } else if (phaseT >= (battlePhase == B_P3_INTRO ? P3_INTRO_TIME : P2_INTRO_TIME)) {
+                } else if (phaseT >= PHASE_INTRO_TIME) {
                     battlePhase = B_DODGE;
                 }
                 break;
@@ -1505,6 +1784,14 @@ public class AustineBossBattle extends ScreenAdapter {
     public void render(float delta) {
         delta = Math.min(delta, 0.05f);
         float gd = (confirmQuit || logOpen) ? 0f : delta; // game time stops while a popup is open
+        if (saveSlot >= 0 && gd > 0f) {
+            savedPlaySeconds += gd;
+            saveTimer += gd;
+            if (saveTimer >= 10f) {
+                saveProgress();
+                saveTimer = 0f;
+            }
+        }
         time += delta;
         grainU += delta * 0.015f;
         grainV += delta * 0.01f;
@@ -1575,10 +1862,24 @@ public class AustineBossBattle extends ScreenAdapter {
             skipMode = false;
             auto = false;
         }
-        if (runner.isFinished()) leave();
+        // Isang laban lang sa script: phase 1 -> phase 2 -> phase 3, tapos Luna.
+        if (runner.isFinished() && !leaving) {
+            if (!phaseTwo && !phaseThree) {
+                deaths = 0;
+                startPhaseTwo(true);
+            } else if (phaseTwo && !phaseThree) {
+                if (battlePhase == B_NONE) {
+                    deaths = 0;
+                    startPhaseThree(true);
+                }
+            } else if (battlePhase == B_NONE) {
+                leaveToLunaPhaseOne();
+            }
+        }
         boolean fighting = battlePhase != B_NONE;
         boolean choices = choicesOpen();
         boolean chapter = chapterActive();
+        updateSystemCursor();
         if (choices && !confirmQuit && !logOpen) {
             if (moved) choiceKeyboardFocused = false;
             if (!choiceKeyboardFocused) {
@@ -1620,7 +1921,7 @@ public class AustineBossBattle extends ScreenAdapter {
                 revealed++;
             }
             if (playBlip && blip != null && revealed - before <= 3 && gd > 0f) {
-                blip.play(0.25f * GameSettings.sfx, 0.92f + MathUtils.random() * 0.16f, 0f);
+                blip.play(0.25f * GameSettings.sfxVolume(), 0.92f + MathUtils.random() * 0.16f, 0f);
             }
         }
 
@@ -1706,7 +2007,12 @@ public class AustineBossBattle extends ScreenAdapter {
             fadeOut = Math.min(1f, fadeOut + delta / 0.2f);
             if (fadeOut >= 1f && !transitioned) {
                 transitioned = true;
-                game.transitionTo(new MenuScreen(game));
+                if (leavingToLuna) {
+                    game.transitionTo(new LunaBossBattle(game, () ->
+                        game.transitionTo(new MenuScreen(game)), saveSlot, savedPlaySeconds));
+                } else {
+                    game.transitionTo(new MenuScreen(game));
+                }
             }
         }
 
@@ -1777,7 +2083,7 @@ public class AustineBossBattle extends ScreenAdapter {
 
         batch.begin();
         // full-screen mono, 9 hit lang
-        boolean monochromeActive = phaseThree && monoShader != null && monoT > 0f;
+        boolean monochromeActive = (phaseTwo || phaseThree) && monoShader != null && monoT > 0f;
         if (monochromeActive) {
             batch.setShader(monoShader);
             float mf = monoLen > 0f ? MathUtils.clamp(monoT / monoLen, 0f, 1f) : 0f;
@@ -1795,7 +2101,7 @@ public class AustineBossBattle extends ScreenAdapter {
         drawFrame(batch, sceneX, sceneY, sceneW, sceneH, 1.5f, 0.82f);
         drawCharacter(batch, charAlpha);
         batch.setTransformMatrix(identityTransform);
-        float mindFear = runner.mind("maria") / (float) DialogueRunner.STAT_MAX;
+        float mindFear = runner.mind("austine") / (float) DialogueRunner.STAT_MAX;
         if (mindFear > 0.35f && !chapter) {
             batch.setColor(0.05f, 0f, 0.02f, (mindFear - 0.35f) * 0.55f);
             batch.draw(pixel, visX, visY, visW, visH);
@@ -1820,7 +2126,7 @@ public class AustineBossBattle extends ScreenAdapter {
         float bw = MathUtils.lerp(panelW, arenaS, be);
         float bh = MathUtils.lerp(panelH, arenaS, be);
         float by = MathUtils.lerp(pY, arenaY, be);
-        // phase 3: humihinga ang pader, sabay ang casing at playfield
+        // phase 2: the walls breathe with the playfield
         if (fighting && be > 0.99f) {
             float ins = arenaInset();
             bx += ins; by += ins; bw -= ins * 2f; bh -= ins * 2f;
@@ -1828,32 +2134,26 @@ public class AustineBossBattle extends ScreenAdapter {
         float boxX = bx + (fighting ? be * arena.arenaShiftX() : 0f);
         float boxY = by + (fighting ? be * arena.arenaShiftY() : 0f);
         float pulse = arena.pulse();
-        // 1:43: box pagkatapos ng HUD
-        boolean arenaOnTop = fighting && arena.spinFinale();
-
         if (fighting) {
             float bs = worldScale * 0.9f;
             arena.drawBackdrop(batch, pixel, pivotX - visW / 2f / bs, pivotY - visH / 2f / bs,
                 visW / bs, visH / bs, battleUi);
         }
 
-        // umiikot ang box, hindi ang bullets
-        if (!arenaOnTop) {
-            if (fighting) batch.setTransformMatrix(arenaTransform);
-            drawBattleBox(batch, be, boxEase, boxX, boxY, bw, bh, pulse);
-            if (fighting) batch.setTransformMatrix(worldTransform);
-        }
+        if (fighting) batch.setTransformMatrix(arenaTransform);
+        drawBattleBox(batch, be, boxEase, boxX, boxY, bw, bh, pulse);
+        if (fighting) batch.setTransformMatrix(worldTransform);
 
         // Battle contents
         if (fighting) {
-            if (!arenaOnTop
-                && (battlePhase == B_DODGE || battlePhase == B_DEAD
-                    || battlePhase == B_P2_INTRO || battlePhase == B_P3_INTRO)) {
+            if (battlePhase == B_DODGE || battlePhase == B_DEAD || battlePhase == B_FAKE_DEAD
+                || battlePhase == B_P2_INTRO || battlePhase == B_P3_INTRO) {
                 arena.draw(batch, pixel, 1f);
             }
             batch.setTransformMatrix(identityTransform);
             float textA = battleUi * (1f - be);
-            if (bRich != null && textA > 0.01f && battlePhase != B_DODGE && battlePhase != B_DEAD) {
+            if (bRich != null && textA > 0.01f && battlePhase != B_DODGE
+                && battlePhase != B_DEAD && battlePhase != B_FAKE_DEAD) {
                 drawRichText(batch, bRich, bTextT, panelX + 44f, pY + panelH - 34f,
                     dialogueFont.getLineHeight(), textA);
             }
@@ -1865,10 +2165,9 @@ public class AustineBossBattle extends ScreenAdapter {
         if (fighting) {
             batch.setTransformMatrix(identityTransform);
             batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-            drawFinaleVignette(batch);
             drawImpactFrames(batch);
-            drawLetterbox(batch);
             drawMaydayCinema(batch);
+            drawColorHint(batch);
             drawSeqTitle(batch);
             batch.setTransformMatrix(worldTransform);
             drawBattleHud(batch,
@@ -1876,17 +2175,8 @@ public class AustineBossBattle extends ScreenAdapter {
             batch.setTransformMatrix(identityTransform);
         }
         // text ng broadcast sa taas
-        if (phaseThree && (battlePhase == B_DODGE || battlePhase == B_P3_INTRO))
-            drawPhaseThreeSignal(batch);
-
-        // finale box, ibabaw ng lahat
-        if (arenaOnTop) {
-            batch.setTransformMatrix(arenaTransform);
-            drawBattleBox(batch, be, boxEase, boxX, boxY, bw, bh, pulse);
-            batch.setTransformMatrix(worldTransform);
-            arena.draw(batch, pixel, 1f);
-            batch.setTransformMatrix(identityTransform);
-        }
+        if (phaseTwo && (battlePhase == B_DODGE || battlePhase == B_P2_INTRO))
+            drawPhaseTwoSignal(batch);
 
         // Portrait, name plate, dialogue text
         if (!fighting) {
@@ -1912,14 +2202,15 @@ public class AustineBossBattle extends ScreenAdapter {
         }
 
         if (battlePhase == B_DEAD) drawGameOver(batch);
-        if (battlePhase == B_P2_INTRO) drawPhaseTwoIntro(batch);
-        else if (battlePhase == B_P3_INTRO) drawPhaseThreeIntro(batch);
+        if (battlePhase == B_FAKE_DEAD) drawFakeDeath(batch);
+        if (battlePhase == B_P2_INTRO || battlePhase == B_P3_INTRO) drawPhaseTwoIntro(batch);
 
         batch.setColor(1f, 1f, 1f, 0.32f);
         batch.draw(grain, visX, visY, visW, visH,
             grainU, grainV, grainU + visW / GRAIN_SIZE, grainV + visH / GRAIN_SIZE);
         batch.setColor(Color.WHITE);
         batch.draw(vignette, visX, visY, visW, visH);
+        drawShatter(batch);
 
         if (chapter) drawChapter(batch);
         if (logOpen) drawLog(batch);
@@ -1933,6 +2224,10 @@ public class AustineBossBattle extends ScreenAdapter {
         batch.setColor(Color.WHITE);
         if (monochromeActive) batch.setShader(null);
         batch.end();
+        if (shatterCapture && battlePhase == B_FAKE_DEAD && shatterShot == null) {
+            shatterShot = ScreenUtils.getFrameBufferTexture();
+            shatterCapture = false;
+        }
         resetCamera();
     }
 
@@ -1996,7 +2291,7 @@ public class AustineBossBattle extends ScreenAdapter {
         float inset = 5f;
         batch.setColor(0f, 0f, 0f, v);
         batch.draw(pixel, x - 5f, y - 5f, w + 10f, h + 10f);
-        float fear = runner.mind("maria") / (float) DialogueRunner.STAT_MAX;
+        float fear = runner.mind("austine") / (float) DialogueRunner.STAT_MAX;
         batch.setColor(1f, 1f - fear * 0.28f, 1f - fear * 0.4f, v);
         drawFit(batch, portraitTexture, x + inset, y + inset, w - inset * 2f, h - inset * 2f);
         drawFrame(batch, x - 5f, y - 5f, w + 10f, h + 10f, 1.5f, 0.9f * v);
@@ -2018,9 +2313,9 @@ public class AustineBossBattle extends ScreenAdapter {
         drawDiamond(batch, x + w - 10f, y + h / 2f, 6f, 0.85f * v);
         nameFont.setColor(TEXT.r, TEXT.g, TEXT.b, v);
         nameFont.draw(batch, tagText, x, y + h / 2f + nameFont.getCapHeight() / 2f, w, Align.center, false);
-        if (line != null && "MARIA".equalsIgnoreCase(line.speaker)) {
-            String state = DialogueRunner.mindLabel(runner.mind("maria"));
-            uiFont.setColor(0.9f, 0.55f + (1f - runner.mind("maria") / 10f) * 0.35f, 0.4f, v * 0.9f);
+        if (line != null && "AUSTINE".equalsIgnoreCase(line.speaker)) {
+            String state = DialogueRunner.mindLabel(runner.mind("austine"));
+            uiFont.setColor(0.9f, 0.55f + (1f - runner.mind("austine") / 10f) * 0.35f, 0.4f, v * 0.9f);
             uiFont.draw(batch, state, x, y - 6f, w, Align.center, false);
             uiFont.setColor(TEXT);
         }
@@ -2031,11 +2326,11 @@ public class AustineBossBattle extends ScreenAdapter {
         if (alpha <= 0.01f) return;
         float x = sceneX + 14f;
         float y = sceneY + sceneH - 64f;
-        drawMeter(batch, x, y + 28f, "TRUST", runner.trust("maria"),
-            DialogueRunner.trustLabel(runner.trust("maria")),
+        drawMeter(batch, x, y + 28f, "TRUST", runner.trust("austine"),
+            DialogueRunner.trustLabel(runner.trust("austine")),
             0.72f, 0.18f, 0.16f, alpha);
-        drawMeter(batch, x, y, "STATE", runner.mind("maria"),
-            DialogueRunner.mindLabel(runner.mind("maria")),
+        drawMeter(batch, x, y, "STATE", runner.mind("austine"),
+            DialogueRunner.mindLabel(runner.mind("austine")),
             0.55f, 0.12f, 0.14f, alpha);
     }
 
@@ -2083,7 +2378,8 @@ public class AustineBossBattle extends ScreenAdapter {
     }
 
     private void drawQuickMenu(SpriteBatch batch, boolean skipping) {
-        for (int i = 0; i < QUICK_LABELS.length; i++) {
+        String[] labels = quickLabels();
+        for (int i = 0; i < labels.length; i++) {
             float x = quickButtonX(i);
             float w = quickButtonWidth(i);
             boolean on = (i == 1 && auto) || (i == 2 && (skipMode || skipping));
@@ -2093,7 +2389,7 @@ public class AustineBossBattle extends ScreenAdapter {
             batch.draw(pixel, x, qmY, w, QM_H);
             drawWhiteFrame(batch, x, qmY, w, QM_H, thickness);
             uiFont.setColor(Color.WHITE);
-            uiFont.draw(batch, QUICK_LABELS[i], x, qmY + QM_H / 2f + uiFont.getCapHeight() / 2f,
+            uiFont.draw(batch, labels[i], x, qmY + QM_H / 2f + uiFont.getCapHeight() / 2f,
                 w, Align.center, false);
         }
         uiFont.setColor(TEXT);
@@ -2193,9 +2489,16 @@ public class AustineBossBattle extends ScreenAdapter {
             boolean sel = i == menuSel;
             String label = "[ " + MENU_LABELS[i] + " ]";
             glyph.setText(nameFont, label);
-            nameFont.setColor(sel ? 0.93f : 0.55f, sel ? 0.90f : 0.53f, sel ? 0.82f : 0.50f, alpha);
+            boolean enabled = isBattleOptionEnabled(i);
+            if (phaseThree && !phaseEnding && enabled && optBroken[i]) {
+                drawBrokenOption(batch, label, cx - glyph.width / 2f, panelY + 50f, optBreakT[i], i, alpha);
+                continue;
+            }
+            float brightness = enabled ? (sel ? 0.93f : 0.55f) : 0.28f;
+            nameFont.setColor(brightness, enabled ? (sel ? 0.90f : 0.53f) : 0.27f,
+                enabled ? (sel ? 0.82f : 0.50f) : 0.26f, alpha);
             nameFont.draw(batch, label, cx - glyph.width / 2f, panelY + 50f);
-            if (sel) {
+            if (sel && enabled) {
                 BattleArena.drawHeart(batch, pixel, cx - glyph.width / 2f - 24f, panelY + 41f, alpha);
             }
         }
@@ -2239,6 +2542,7 @@ public class AustineBossBattle extends ScreenAdapter {
     // itutok ang arena sa playfield, kasama ang squeeze
     private void syncArena() {
         float ins = arenaInset();
+        arena.setAssist(Math.min(2, deaths));
         arena.setArena(arenaX + 4f + ins, arenaY + 4f + ins,
             arenaS - 8f - 2f * ins, arenaS - 8f - 2f * ins);
     }
@@ -2281,15 +2585,15 @@ public class AustineBossBattle extends ScreenAdapter {
         batch.draw(pixel, bx, by, bw * MathUtils.clamp(enemyHp / (float) enemyMax(), 0f, 1f), bh);
         drawFrame(batch, bx, by, bw, bh, 1f, 0.7f * a);
 
-        String phaseName = phaseThree ? "PHASE 3 - SIGAW   "
-            : phaseTwo ? "PHASE 2 - DILIM   " : "PHASE 1 - LIYAB   ";
+        String phaseName = phaseThree ? "PHASE 3 - HATOL   "
+            : phaseTwo ? "PHASE 2 - SIGAW   " : "PHASE 1 - LIYAB   ";
         String phaseLabel = phaseName + (curSeq + 1) + " / " + arena.sequenceCount();
         glyph.setText(uiFont, phaseLabel);
         uiFont.setColor(TEXT.r, TEXT.g, TEXT.b, a * 0.8f);
         uiFont.draw(batch, phaseLabel, clampHudX(cx - glyph.width / 2f, glyph.width),
             clampHudY(by - 12f, uiFont.getLineHeight()));
         float trustY = clampHudY(by - 44f, 18f);
-        for (int i = 0; i < TRUST_NEEDED; i++) {
+        if (!phaseThree) for (int i = 0; i < TRUST_NEEDED; i++) {
             float px = cx - (TRUST_NEEDED - 1) * 9f + i * 18f;
             drawDiamond(batch, MathUtils.clamp(px, visX + 12f, visX + visW - 12f), trustY,
                 9f, a * (i < trust ? 1f : 0.25f));
@@ -2312,31 +2616,15 @@ public class AustineBossBattle extends ScreenAdapter {
         batch.setColor(Color.WHITE);
     }
 
-    // card lang, isang tibok: PHASE 2 DESCENT
     private void drawPhaseTwoIntro(SpriteBatch batch) {
         float t = phaseT;
-        float a = Math.min(ease(t / 0.35f), ease((P2_INTRO_TIME - t) / 0.6f));
-        if (a <= 0.01f) return;
-        batch.setColor(0f, 0f, 0f, 0.45f * a);
-        batch.draw(pixel, visX, visY, visW, visH);
-        String title = "PHASE 2  -  " + arena.sequenceName(0);
-        glyph.setText(titleFont, title);
-        titleFont.setColor(TEXT.r, TEXT.g, TEXT.b, a);
-        titleFont.draw(batch, title, visX + visW / 2f - glyph.width / 2f,
-            visY + visH / 2f + titleFont.getCapHeight() / 2f);
-        titleFont.setColor(TEXT);
-        batch.setColor(Color.WHITE);
-    }
-
-    private void drawPhaseThreeIntro(SpriteBatch batch) {
-        float t = phaseT;
-        float a = Math.min(ease(t / 0.35f), ease((P3_INTRO_TIME - t) / 0.6f));
+        float a = Math.min(ease(t / 0.35f), ease((PHASE_INTRO_TIME - t) / 0.6f));
         if (a <= 0.01f) return;
         batch.setColor(0.015f, 0.005f, 0.025f, 0.5f * a);
         batch.draw(pixel, visX, visY, visW, visH);
-        String title = "PHASE 3  -  " + arena.sequenceName(0);
+        String title = phaseThree ? "PHASE 3  -  HATOL" : "PHASE 2  -  " + arena.sequenceName(0);
         glyph.setText(titleFont, title);
-        titleFont.setColor(0.92f, 0.80f, 1f, a);
+        titleFont.setColor(phaseThree ? 0.95f : 0.92f, phaseThree ? 0.76f : 0.80f, 1f, a);
         titleFont.draw(batch, title, visX + visW / 2f - glyph.width / 2f,
             visY + visH / 2f + titleFont.getCapHeight() / 2f);
         titleFont.setColor(TEXT);
@@ -2369,41 +2657,6 @@ public class AustineBossBattle extends ScreenAdapter {
         if (impactT <= 0f) impactStrength = 0f;
     }
 
-    // 1:43: namumula ang gilid
-    private void drawFinaleVignette(SpriteBatch batch) {
-        if (!arena.spinFinale()) return;
-        float pulse = 0.5f + 0.5f * (float) Math.sin(fxTime * 7.3f);
-        float a = (0.18f + 0.2f * pulse) * (0.6f + 0.8f * arena.finaleProgress());
-        int steps = 18;
-        float step = visW * 0.17f / steps;
-        for (int i = 0; i < steps; i++) {
-            float t = i / (float) steps;
-            float alpha = a * (1f - t) * (1f - t);
-            batch.setColor(0.76f, 0.075f, 0.012f, alpha);
-            batch.draw(pixel, visX + i * step, visY, step, visH);
-            batch.draw(pixel, visX + visW - (i + 1) * step, visY, step, visH);
-        }
-        batch.setColor(Color.WHITE);
-    }
-
-    // letterbox: pasok agad, slam kada kick
-    private void drawLetterbox(SpriteBatch batch) {
-        if (finaleBars <= 0.02f) return;
-        float prog = arena.finaleProgress();
-        float breathe = 0.5f + 0.5f * MathUtils.sin(time * (2.2f + 2.5f * prog));
-        float amount = 0.05f + 0.03f * prog
-            + 0.02f * breathe
-            + (0.035f + 0.025f * prog) * arena.thump();
-        float h = visH * amount * finaleBars;
-        batch.setColor(0f, 0f, 0f, 1f);
-        batch.draw(pixel, visX, visY, visW, h);
-        batch.draw(pixel, visX, visY + visH - h, visW, h);
-        batch.setColor(0.98f, 0.28f, 0.025f, (0.3f + 0.5f * arena.thump()) * finaleBars);
-        batch.draw(pixel, visX, visY + h, visW, 1.5f);
-        batch.draw(pixel, visX, visY + visH - h - 1.5f, visW, 1.5f);
-        batch.setColor(Color.WHITE);
-    }
-
     // 0:10-0:20: cinematic bars, pataas at pababa
     private void drawMaydayCinema(SpriteBatch batch) {
         if (maydayCinema <= 0.01f) return;
@@ -2433,6 +2686,57 @@ public class AustineBossBattle extends ScreenAdapter {
             nameFont.draw(batch, s, visX + visW / 2f - glyph.width / 2f, visY + visH * 0.5f);
             nameFont.setColor(TEXT);
         }
+    }
+
+    private void drawFakeDeath(SpriteBatch batch) {
+        float a = ease(fakeT / 0.6f);
+        batch.setColor(0f, 0f, 0f, 0.7f * a);
+        batch.draw(pixel, visX, visY, visW, visH);
+        float flick = fakeT > 4.3f ? ((((int) (time * 45f)) % 3 == 0) ? 0.35f : 1f) : 1f;
+        glyph.setText(titleFont, "ARAY KO");
+        titleFont.setColor(0.85f, 0.20f, 0.20f, a * flick);
+        titleFont.draw(batch, "ARAY KO", visX + visW / 2f - glyph.width / 2f, visY + visH * 0.62f);
+        titleFont.setColor(TEXT);
+        if (fakeT > 0.8f) {
+            String s = "R - SUBUKAN MULI        M - MENU";
+            glyph.setText(nameFont, s);
+            nameFont.setColor(TEXT.r, TEXT.g, TEXT.b, (0.6f + 0.4f * (float) Math.sin(time * 4f)) * flick);
+            nameFont.draw(batch, s, visX + visW / 2f - glyph.width / 2f, visY + visH * 0.5f);
+            nameFont.setColor(TEXT);
+        }
+    }
+
+    private void drawShatter(SpriteBatch batch) {
+        if (shatterShot == null || shatterT < 0f) return;
+        Texture tex = shatterShot.getTexture();
+        float t = shatterT;
+        float a = t < 0.18f ? 1f : MathUtils.clamp(1f - (t - 0.18f) / (SHATTER_LEN - 0.18f), 0f, 1f);
+        float tw = visW / SH_COLS, th = visH / SH_ROWS;
+        int sw = tex.getWidth() / SH_COLS, sh = tex.getHeight() / SH_ROWS;
+        batch.setColor(1f, 1f, 1f, a);
+        for (int r = 0; r < SH_ROWS; r++) {
+            for (int c = 0; c < SH_COLS; c++) {
+                int i = r * SH_COLS + c;
+                float cx = visX + (c + 0.5f) * tw + tileVx[i] * t;
+                float cy = visY + (r + 0.5f) * th + tileVy[i] * t - 820f * t * t;
+                batch.draw(tex, cx - tw / 2f, cy - th / 2f, tw / 2f, th / 2f, tw, th, 1f, 1f,
+                    tileRot[i] * t, c * sw, r * sh, sw, sh, false, true);
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private void drawColorHint(SpriteBatch batch) {
+        if (hintT <= 0f || !phaseThree) return;
+        float a = Math.min(1f, hintT / 0.5f) * Math.min(1f, (4.5f - hintT) / 0.4f) * battleUi;
+        if (a <= 0.01f) return;
+        String left = "BLUE - DON'T MOVE", right = "ORANGE - KEEP MOVING";
+        glyph.setText(uiFont, left); float lw = glyph.width;
+        glyph.setText(uiFont, right); float rw = glyph.width;
+        float x = visX + (visW - (lw + 40f + rw)) / 2f, y = visY + 56f;
+        uiFont.setColor(0.35f, 0.70f, 1f, a); uiFont.draw(batch, left, x, y);
+        uiFont.setColor(1f, 0.62f, 0.12f, a); uiFont.draw(batch, right, x + lw + 40f, y);
+        uiFont.setColor(TEXT);
     }
 
     private void drawChapter(SpriteBatch batch) {
@@ -2529,6 +2833,7 @@ public class AustineBossBattle extends ScreenAdapter {
     }
 
     private void drawCharacter(SpriteBatch batch, float alpha) {
+        if ("none".equals(shownExpression)) return;
         Texture cur = sprites.get(shownExpression);
         if (cur == null) cur = sprites.get("normal");
         if (cur == null) return;
@@ -2543,9 +2848,14 @@ public class AustineBossBattle extends ScreenAdapter {
         if (fear > 0.45f) {
             shake += (float) Math.sin(time * (9f + fear * 10f)) * (fear - 0.45f) * 7f;
         }
+        if (charShakeAmp > 0.01f) {
+            shake += (MathUtils.random() * 2f - 1f) * 22f * charShakeAmp
+                + (float) Math.sin(time * 83f) * 12f * charShakeAmp;
+        }
         float sway = (float) Math.sin(time * 0.9f) * 2f;
         float cx = sceneX + sceneW / 2f + shake + sway;
         float baseY = panelY + panelH * 0.9f + hop - rise;
+        baseY += (MathUtils.random() * 2f - 1f) * 12f * charShakeAmp;
 
         if (previousSprite != null && crossFade < 1f) {
             drawSprite(batch, previousSprite, cx, baseY, breath, alpha * (1f - crossFade), fear);
@@ -2622,6 +2932,7 @@ public class AustineBossBattle extends ScreenAdapter {
 
     // pause pag nawala ang focus
     public void pauseMusic() {
+        saveProgress();
         if (battleMusic != null) battleMusic.pause();
         if (phaseTwoMusic != null) phaseTwoMusic.pause();
         if (phaseThreeMusic != null) phaseThreeMusic.pause();
@@ -2635,13 +2946,32 @@ public class AustineBossBattle extends ScreenAdapter {
 
     @Override
     public void hide() {
+        saveProgress();
         Gdx.input.setInputProcessor(null);
         Gdx.input.setCursorCatched(false);
+        if (systemCursorHidden) {
+            Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
+            systemCursorHidden = false;
+        }
         pauseMusic();
+    }
+
+    private void saveProgress() {
+        if (saveSlot < 0 || chapterCard.isEmpty() || chapterTitle.isEmpty()) return;
+        GameSaveSlots.updateProgress(saveSlot, chapterCard, chapterTitle, savedPlaySeconds);
     }
 
     @Override
     public void dispose() {
+        if (systemCursorHidden) {
+            Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
+            systemCursorHidden = false;
+        }
+        if (hiddenCursor != null) hiddenCursor.dispose();
+        if (battleMusic != null) battleMusic.dispose();
+        if (phaseTwoMusic != null) phaseTwoMusic.dispose();
+        if (phaseThreeMusic != null) phaseThreeMusic.dispose();
+        disposeShatter();
         background.dispose();
         topLine.dispose();
         choiceIndicator.dispose();
@@ -2662,9 +2992,6 @@ public class AustineBossBattle extends ScreenAdapter {
         if (cardDrawSfx != null) cardDrawSfx.dispose();
         if (cardFlipSfx != null) cardFlipSfx.dispose();
         if (chosenSfx != null) chosenSfx.dispose();
-        if (battleMusic != null) battleMusic.dispose();
-        if (phaseTwoMusic != null) phaseTwoMusic.dispose();
-        if (phaseThreeMusic != null) phaseThreeMusic.dispose();
         arena.dispose();
     }
 }

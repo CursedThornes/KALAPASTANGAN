@@ -25,6 +25,10 @@ public class BattleArena {
 
     // tuning
     private static final float L = 300f;            // local arena size
+    private static final float KALEIDO_MAX_SPIN = 150f;
+    private static final float MIN_BEAM_WARN = 0.6f;
+    private static final float BLIND_LIGHT = 46f;
+    private static final float SONAR_LEN = 0.9f, SONAR_R = 330f;
     private static final float HIT_R = 3.6f;        // heart hitbox radius (tiny, bullet-hell style)
     private static final float SPEED = 260f;        // heart speed, local units / s
     private static final float SLOW = 112f;         // while holding SHIFT
@@ -49,26 +53,14 @@ public class BattleArena {
     private static final float P2_SONG_LEN = BattleChart.P2_SONG_LEN;
     private static final float P2_DRAIN_TIME = BattleChart.P2_DRAIN_TIME;
     private static final float P2_DROP_TIME = BattleChart.P2_DROP_TIME;
+    private static final float[] P2_BLIND = BattleChart.P2_BLIND;
+    private static final float[] P2_WALL = BattleChart.P2_WALL;
     private static final float[][] P2_SEQ = BattleChart.P2_SEQ;
     private static final int[] P2_D = BattleChart.P2_DIFFICULTY;
     private static final String[] P2_NAMES = BattleChart.P2_NAMES;
     private static final float[] P2_CUES = BattleChart.P2_CUES;
     private static final float[] P2_SECT = BattleChart.P2_SECT;
     private static final float[] P2_TENS = BattleChart.P2_TENS;
-
-    private static final float P3_BPM = BattleChart.P3_BPM;
-    private static final float P3_OFFSET = BattleChart.P3_OFFSET;
-    private static final float P3_BEAT = BattleChart.P3_BEAT;
-    private static final float P3_SONG_LEN = BattleChart.P3_SONG_LEN;
-    private static final float P3_DRAIN_TIME = BattleChart.P3_DRAIN_TIME;
-    private static final float P3_DROP_TIME = BattleChart.P3_DROP_TIME;
-    private static final float[] P3_WALL = BattleChart.P3_WALL;
-    private static final float[][] P3_SEQ = BattleChart.P3_SEQ;
-    private static final int[] P3_D = BattleChart.P3_DIFFICULTY;
-    private static final String[] P3_NAMES = BattleChart.P3_NAMES;
-    private static final float[] P3_CUES = BattleChart.P3_CUES;
-    private static final float[] P3_SECT = BattleChart.P3_SECT;
-    private static final float[] P3_TENS = BattleChart.P3_TENS;
 
     private static final float TAIL_BEATS = BattleChart.TAIL_BEATS;
 
@@ -94,17 +86,55 @@ public class BattleArena {
     private static final float[][] P2_PAL = BattleChart.P2_PALETTE;
     private static final float[][] P3_PAL = BattleChart.P3_PALETTE;
     private static final float[][] PAL = BattleChart.P1_PALETTE;
+    private static final float BLAST_LOCK = 0.17f;
+    private static final float BLAST_APPEAR = 0.2f;
+    private static final float BLAST_LEAVE = 0.28f;
+    private static final float BLAST_MOUTH = 0.44f;
+    private static final float BLAST_BEAM_LEN = 640f;
+    private static final float BLAST_CHARGE_WINDOW = 0.55f;
+    private static final float BLAST_WARN_SCALE = 1f;
+    private static final float BLAST_R = 238f;
+    private static final float AXE_WARNING_TIME = 0.36f;
+    private static final float AXE_APPEAR_TIME = 0.12f;
+    private static final float AXE_WINDUP_TIME = 0.16f;
+    private static final float AXE_SWING_TIME = 0.40f;
+    private static final float AXE_IMPACT_TIME = 0.12f;
+    private static final float AXE_DISAPPEAR_TIME = 0.18f;
+    private static final float AXE_HIT_RADIUS = 50f;
+    private static final float AXE_FRAME_CENTER = 216f;
+    private static final float AXE_FRAME_SCALE = 430f / 432f;
+    // Axe-head centers measured from the pixels of the 432x432 swing frames (alpha
+    // bbox per row, blade rows only). Sumusunod dito ang hitbox sa aktwal na talim.
+    private static final float[] AXE_SWING_HEAD_X = {
+        229.1f, 244.8f, 266.8f, 295.5f, 326.6f, 344.8f, 359.1f, 347.6f, 319.2f, 256.0f
+    };
+    private static final float[] AXE_SWING_HEAD_Y = {
+        53.3f, 55.2f, 61.8f, 75.9f, 104.2f, 150.3f, 206.0f, 274.1f, 316.6f, 366.3f
+    };
+    // Ang grip ng axe ay gitna ng frame. Kung doon lang ito naka-pwesto, umiikot
+    // lang ang talim sa gilid ng arena (~155 units sa 150-radius arena) kaya hindi
+    // tumatama sa gitna. Itinutulak namin ang grip sa gilid para dumaan ang talim
+    // mismo sa gitna ng arena.
+    private static final float AXE_PIVOT_PUSH = 150f;
+    private static final float AXE_ACTIVE_TIME =
+        AXE_APPEAR_TIME + AXE_SWING_TIME + AXE_IMPACT_TIME + AXE_DISAPPEAR_TIME;
+    private static final float[] BLAST_WHITE = { 0.92f, 0.94f, 1f };
+    private static final float[] BLAST_BLUE = { 0.30f, 0.66f, 1f };
+    private static final float[] BLAST_ORANGE = { 1f, 0.60f, 0.10f };
+    private static final float[] P3_BLAST_WHITE = { 0.90f, 0.76f, 1f };
+    private static final float[] P3_BLAST_BLUE = { 0.66f, 0.34f, 1f };
+    private static final float[] P3_BLAST_ORANGE = { 1f, 0.42f, 0.96f };
 
     // states
     private static final int ST_IDLE = 0, ST_PRE = 1, ST_LIVE = 2, ST_OUT = 3, ST_DEAD = 4,
         ST_OPENING = 5;
     // event kinds
     private static final int K_ORB = 0, K_AIM = 1, K_HOLD = 2, K_BEAM = 3, K_BOMB = 4,
-        K_FREEZE = 5, K_PICKUP = 6, K_BONE = 7;
+        K_FREEZE = 5, K_PICKUP = 6, K_BONE = 7, K_BLAST = 8;
 
     // data classes
     private static final class Bullet {
-        float x, y, vx, vy, r, age, delay, spd, holdAt = -1f, holdDur, boost = 1f, killR;
+        float x, y, vx, vy, r, age, delay, spd, holdAt = -1f, holdDur, boost = 1f, killR, seen;
         boolean aimed, fired, boosted, grazed, active;
         int hue;
     }
@@ -128,6 +158,17 @@ public class BattleArena {
         int hue;
     }
 
+    private static final class Blaster {
+        float x, y, ang, size, warn, on, width, spin, age;
+        int type;
+        boolean track, fired;
+    }
+
+    private static final class AxeSwipe {
+        float x, y, ang, warn, age;
+        boolean hit;
+    }
+
     private static final class Pickup {
         float x, y, age;
         boolean active;
@@ -142,8 +183,13 @@ public class BattleArena {
 
     // fields
     private final Texture orbTex, glowTex, ringTex;
-    private final Texture throwAxeTex;
-    private final Texture throwAxeOutlineTex;
+    private final Texture[] staticFlameBallTex, trackingFlameBallTex;
+    private final Texture[] slashWarningTex, slashTex, slashImpactTex;
+    private final Texture[] p2SlashWarningTex, p2SlashTex, p2SlashImpactTex;
+    private final Texture[] spinIgniteTex, spinLoopTex;
+    private final Texture[] bombWarningTex, bombExplosionTex;
+    private final Texture[] axeAppearTex, axeWarningTex, axeWindupTex, axeSwingTex,
+        axeImpactTex, axeDisappearTex;
     private final Random rng = new Random();
     private Texture px;
 
@@ -151,6 +197,14 @@ public class BattleArena {
 
     // default = phase 1, pinapalitan lahat pag nag-phase
     private boolean phaseTwo, phaseThree, monochromeCue;
+    private boolean fakeDeathDone, fakeDeathPending, colorHintShown, colorHintPending;
+    private float blastKick, moveT, stillT;
+    private float circularFireUntil = -1f;
+    private float axeSwipeUntil = -1f;
+    private final List<AxeSwipe> axeSwipes = new ArrayList<AxeSwipe>();
+    private final List<Blaster> blasters = new ArrayList<Blaster>();
+    private final Texture[] blasterTex = new Texture[2];
+    private final Texture[][] phaseThreeBlasterTex = new Texture[4][6];
     private float[][] seq = SEQ;
     private int[] seqDiff = SEQ_D;
     private String[] seqNames = SEQ_NAMES;
@@ -166,6 +220,7 @@ public class BattleArena {
     private int state = ST_IDLE;
     private int hp = MAX_HP;
     private int roundNo, graze;
+    private int assist, shield, roundHits;
     private float dmgMul = 1f;
     private boolean god, hitPending;
     private float hx = L / 2f, hy = L / 2f, hurt;
@@ -179,7 +234,7 @@ public class BattleArena {
     private int next, lastGap = 7;
     private boolean openingStill, openingMuted, dropPending;
     private int seqIdx, seqStartFlag = -1, lastBar = -1, lastHalf = -1;
-    private float seqStartT, barFlip = 1f, fxBlend, finaleBlend;
+    private float seqStartT, barFlip = 1f, fxBlend;
     private final List<Ev> evs = new ArrayList<Ev>();
     private final List<Bullet> bullets = new ArrayList<Bullet>();
     private final List<Beam> beams = new ArrayList<Beam>();
@@ -192,16 +247,28 @@ public class BattleArena {
     private final java.util.ArrayList<Beam> beamPool = new java.util.ArrayList<Beam>();
     private final java.util.ArrayList<Bomb> bombPool = new java.util.ArrayList<Bomb>();
     private final java.util.ArrayList<Pickup> pickupPool = new java.util.ArrayList<Pickup>();
+    private final java.util.ArrayList<Bone> bonePool = new java.util.ArrayList<Bone>();
+    private final java.util.ArrayList<Blaster> blasterPool = new java.util.ArrayList<Blaster>();
+    private final java.util.ArrayList<Ev> evPool = new java.util.ArrayList<Ev>();
 
     private static final Comparator<Ev> EV_COMPARATOR = new Comparator<Ev>() {
-        @Override public int compare(Ev a, Ev b) { return Float.compare(a.t, b.t); }
+        @Override public int compare(Ev a, Ev b) {
+            int timeOrder = Float.compare(a.t, b.t);
+            if (timeOrder != 0) return timeOrder;
+            boolean aCircularBlast = isCircularBlast(a);
+            boolean bCircularBlast = isCircularBlast(b);
+            return Boolean.compare(bCircularBlast, aCircularBlast);
+        }
     };
+
+    private static boolean isCircularBlast(Ev e) {
+        return e.k == K_BLAST && e.p.length > 10 && e.p[10] > 0.5f;
+    }
 
     // visualiser
     private byte[] vis;
     private int visCh, visFps, visFrames;
-    private float visT, kickEnv, prevKick, kickCool, thumpV, pulseV, fluxEnv;
-    private final float[] bars = new float[BANDS];
+    private float visT, kickEnv, prevKick, kickCool, thumpV, pulseV;
     private long lastTickFrame = -1L;
 
     private static final int FX_OFF = 0, FX_HALF = 1, FX_FULL = 2;
@@ -221,9 +288,11 @@ public class BattleArena {
     private int wallIdx = -1;
     private final Matrix4 overlayTransformBackup = new Matrix4();
     private float tpX, tpY, tpR, tpTX, tpTY, tpTR, tpW, tpStreakT, tpFlash, tpStreakAng, surgeF;
-    private float spinAng, spinT, spinBoomT, spinDir = 1f;
-    private float spinMoveT, spinMoveLen, spinFromX, spinFromY, spinToX, spinToY;
+    private float spinAng;
     private int tpFired = -1;
+    private float blindF, sonarT = -1f;
+    private int lastPingBeat = -1, blindEdge;
+    private boolean blindWas, pingPending;
     private int menuIdx = -1, pickKind = -1;
     private float menuT0, menuT1, pickT = -1f;
     private boolean pickDone;
@@ -278,10 +347,36 @@ public class BattleArena {
         orbTex = makeTex(64, 0);
         glowTex = makeTex(64, 1);
         ringTex = makeTex(128, 2);
-        throwAxeTex = new Texture(Gdx.files.internal("BattleUI/ThrowAxe.png"));
-        throwAxeOutlineTex = makeWhiteMask("BattleUI/ThrowAxe.png");
-        throwAxeTex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        staticFlameBallTex = loadFrames("BattleUI/AustineFireBalls/static_flame_ball_", 6, 0, "_x8.png");
+        trackingFlameBallTex = loadFrames("BattleUI/AustineFireBalls/tracking_flame_ball_", 6, 0, "_x8.png");
+        slashWarningTex = loadFrames("BattleUI/AustineSlash/warning_", 8, 1, ".png");
+        slashTex = loadFrames("BattleUI/AustineSlash/slash_", 8, 1, ".png");
+        slashImpactTex = loadFrames("BattleUI/AustineSlash/impact_", 8, 1, ".png");
+        p2SlashWarningTex = loadTintedFrames("BattleUI/AustineSlash/warning_", 8, 1, ".png");
+        p2SlashTex = loadTintedFrames("BattleUI/AustineSlash/slash_", 8, 1, ".png");
+        p2SlashImpactTex = loadTintedFrames("BattleUI/AustineSlash/impact_", 8, 1, ".png");
+        spinIgniteTex = loadFrames("BattleUI/AustineSpinFire/flame_cross_ignite_", 5, 0, "_150px.png");
+        spinLoopTex = loadFrames("BattleUI/AustineSpinFire/flame_cross_loop_", 6, 0, "_150px.png");
+        bombWarningTex = loadFrames("BattleUI/AustineExplosion/ground_breaker_warning_", 8, 0, "_80px.png");
+        bombExplosionTex = loadFrames("BattleUI/AustineExplosion/ground_breaker_explosion_", 12, 0, "_80px.png");
+        axeAppearTex = loadPaddedFrames("BattleUI/AustineAxeSwipe/appear_", 6);
+        axeWarningTex = loadPaddedFrames("BattleUI/AustineAxeSwipe/warning_", 10);
+        axeWindupTex = loadPaddedFrames("BattleUI/AustineAxeSwipe/windup_", 4);
+        axeSwingTex = loadPaddedFrames("BattleUI/AustineAxeSwipe/swing_", 10);
+        axeImpactTex = loadPaddedFrames("BattleUI/AustineAxeSwipe/impact_", 3);
+        axeDisappearTex = loadPaddedFrames("BattleUI/AustineAxeSwipe/disappear_", 6);
         for (int i = 0; i < RN; i++) rLife[i] = 0f;
+        blasterTex[0] = makeBlasterTex(false);
+        blasterTex[1] = makeBlasterTex(true);
+        String[] blasterStates = { "idle", "charge", "ready", "fire" };
+        for (int state = 0; state < blasterStates.length; state++) {
+            for (int frame = 0; frame < phaseThreeBlasterTex[state].length; frame++) {
+                Texture texture = new Texture(Gdx.files.internal("BattleUI/AustineBlasters/"
+                    + blasterStates[state] + "_" + (frame + 1) + ".png"));
+                texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+                phaseThreeBlasterTex[state][frame] = texture;
+            }
+        }
     }
 
     private static Texture makeTex(int size, int kind) {
@@ -310,21 +405,92 @@ public class BattleArena {
         return t;
     }
 
-    private static Texture makeWhiteMask(String path) {
-        Pixmap source = new Pixmap(Gdx.files.internal(path));
-        Pixmap mask = new Pixmap(source.getWidth(), source.getHeight(), Pixmap.Format.RGBA8888);
-        mask.setBlending(Pixmap.Blending.None);
-        for (int y = 0; y < source.getHeight(); y++) {
-            for (int x = 0; x < source.getWidth(); x++) {
-                int alpha = source.getPixel(x, y) & 0xff;
-                mask.drawPixel(x, y, 0xffffff00 | alpha);
+    private static Texture[] loadFrames(String prefix, int count, int firstFrame, String suffix) {
+        Texture[] frames = new Texture[count];
+        for (int i = 0; i < count; i++) {
+            frames[i] = new Texture(Gdx.files.internal(prefix + (i + firstFrame) + suffix));
+            frames[i].setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        }
+        return frames;
+    }
+
+    private static Texture[] loadTintedFrames(String prefix, int count, int firstFrame, String suffix) {
+        Texture[] frames = new Texture[count];
+        for (int i = 0; i < count; i++) {
+            Pixmap pixmap = new Pixmap(
+                Gdx.files.internal(prefix + (i + firstFrame) + suffix));
+            try {
+                pixmap.setBlending(Pixmap.Blending.None);
+                for (int y = 0; y < pixmap.getHeight(); y++) {
+                    for (int x = 0; x < pixmap.getWidth(); x++) {
+                        int rgba = pixmap.getPixel(x, y);
+                        int alpha = rgba & 0xff;
+                        if (alpha == 0) continue;
+                        int intensity = Math.max((rgba >>> 24) & 0xff,
+                            Math.max((rgba >>> 16) & 0xff, (rgba >>> 8) & 0xff));
+                        int purple = (int) (intensity * 0.62f);
+                        int green = (int) (intensity * 0.28f);
+                        pixmap.drawPixel(x, y, (purple << 24) | (green << 16)
+                            | (intensity << 8) | alpha);
+                    }
+                }
+                frames[i] = new Texture(pixmap);
+                frames[i].setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            } finally {
+                pixmap.dispose();
             }
         }
-        Texture texture = new Texture(mask);
-        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        source.dispose();
-        mask.dispose();
-        return texture;
+        return frames;
+    }
+
+    private static Texture[] loadPaddedFrames(String prefix, int count) {
+        Texture[] frames = new Texture[count];
+        for (int i = 0; i < count; i++) {
+            String frame = i < 10 ? "0" + i : Integer.toString(i);
+            frames[i] = new Texture(Gdx.files.internal(prefix + frame + ".png"));
+            frames[i].setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        }
+        return frames;
+    }
+
+    /** The skull: drawn in code (no PNG needed). Faces right; frame 1 has the jaw open. */
+    private static Texture makeBlasterTex(boolean open) {
+        final int W = 72, H = 48;
+        Pixmap pm = new Pixmap(W, H, Pixmap.Format.RGBA8888);
+        pm.setColor(0f, 0f, 0f, 0f);
+        pm.fill();
+        for (int pass = 0; pass < 2; pass++) {
+            int g = pass == 0 ? 2 : 0;
+            pm.setColor(pass == 0 ? 0.02f : 0.94f, pass == 0 ? 0.02f : 0.95f,
+                pass == 0 ? 0.03f : 0.98f, 1f);
+            pm.fillCircle(26, 22, 14 + g);
+            pm.fillRectangle(30 - g, 15 - g, 38 + 2 * g, 12 + 2 * g);
+            pm.fillCircle(66, 21, 6 + g);
+            pm.fillTriangle(12, 12, 4 - g, 2, 22, 9);
+            pm.fillTriangle(22, 9, 19 - g, 1, 32, 8);
+            if (!open) pm.fillRectangle(31 - g, 27 - g, 36 + 2 * g, 6 + 2 * g);
+            else {
+                pm.fillTriangle(32, 27 - g, 32, 33 + g, 66, 41 + g);
+                pm.fillTriangle(32, 27 - g, 66, 41 + g, 66, 34 - g);
+            }
+        }
+        pm.setColor(0.02f, 0.02f, 0.03f, 1f);
+        pm.fillCircle(28, 19, 6);
+        pm.fillRectangle(62, 17, 3, 3);
+        if (!open) {
+            pm.fillRectangle(32, 27, 34, 1);
+            for (int x = 36; x < 66; x += 5) pm.fillRectangle(x, 25, 1, 3);
+        } else {
+            pm.fillTriangle(32, 27, 66, 27, 66, 34);
+            pm.setColor(0.45f, 0.95f, 1f, 0.95f);
+            pm.fillTriangle(36, 28, 63, 28, 63, 33);
+        }
+        pm.setColor(0.4f, 0.95f, 1f, 1f);
+        pm.fillCircle(30, 19, open ? 3 : 2);
+        Texture t = new Texture(pm);
+        t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        pm.dispose();
+        return t;
     }
 
     public void configure(float bpm, float offset) {
@@ -335,8 +501,8 @@ public class BattleArena {
 
     // balik sa LIYAB
     public void usePhaseOne() {
-        phaseTwo = false;
         phaseThree = false;
+        phaseTwo = false;
         bpm = BattleChart.P1_BPM;
         offset = BattleChart.P1_OFFSET;
         beat = BattleChart.P1_BEAT;
@@ -352,10 +518,9 @@ public class BattleArena {
         drainTime = DRAIN_TIME;
     }
 
-    // phase 2. bago ang resetHp(), dun binabasa ang tables
     public void usePhaseTwo() {
-        phaseTwo = true;
         phaseThree = false;
+        phaseTwo = true;
         bpm = P2_BPM;
         offset = P2_OFFSET;
         beat = P2_BEAT;
@@ -365,7 +530,7 @@ public class BattleArena {
         cues = P2_CUES;
         sect = P2_SECT;
         tens = P2_TENS;
-        tpBeats = new float[0];             // no teleport set-piece in phase 2
+        tpBeats = new float[0];
         songLen = P2_SONG_LEN;
         dropTime = P2_DROP_TIME;
         drainTime = P2_DRAIN_TIME;
@@ -374,28 +539,30 @@ public class BattleArena {
     public void usePhaseThree() {
         phaseTwo = false;
         phaseThree = true;
-        bpm = P3_BPM;
-        offset = P3_OFFSET;
-        beat = P3_BEAT;
-        seq = P3_SEQ;
-        seqDiff = P3_D;
-        seqNames = P3_NAMES;
-        cues = P3_CUES;
-        sect = P3_SECT;
-        tens = P3_TENS;
+        bpm = BattleChart.P3_BPM;
+        offset = BattleChart.P3_OFFSET;
+        beat = BattleChart.P3_BEAT;
+        seq = BattleChart.P3_SEQ;
+        seqDiff = BattleChart.P3_DIFFICULTY;
+        seqNames = BattleChart.P3_NAMES;
+        cues = BattleChart.P3_CUES;
+        sect = BattleChart.P3_SECT;
+        tens = BattleChart.P3_TENS;
         tpBeats = new float[0];
-        songLen = P3_SONG_LEN;
-        dropTime = P3_DROP_TIME;
-        drainTime = P3_DRAIN_TIME;
+        songLen = BattleChart.P3_SONG_LEN;
+        dropTime = BattleChart.P3_DROP_TIME;
+        drainTime = BattleChart.P3_DRAIN_TIME;
     }
-
-    public boolean isPhaseTwo() { return phaseTwo; }
 
     public boolean consumeMonochromeCue() {
         boolean pending = monochromeCue;
         monochromeCue = false;
         return pending;
     }
+
+    public float consumeBlast() { float b = blastKick; blastKick = 0f; return b; }
+    public boolean consumeColorHint() { boolean h = colorHintPending; colorHintPending = false; return h; }
+    public boolean consumeFakeDeath() { boolean f = fakeDeathPending; fakeDeathPending = false; return f; }
 
     // signal hit: zoom sa puso, crack, glitch. mono shader sa boss
     public void signalBurst() {
@@ -412,6 +579,12 @@ public class BattleArena {
 
     public void resetHp() {
         hp = MAX_HP;
+        shield = 0;
+        roundHits = 0;
+        fakeDeathDone = false;
+        fakeDeathPending = false;
+        colorHintShown = false;
+        colorHintPending = false;
         roundNo = 0;
         graze = 0;
         state = ST_IDLE;
@@ -420,9 +593,36 @@ public class BattleArena {
         seqStartFlag = -1;
         lastBar = -1;
         fxBlend = 0f;
-        finaleBlend = 0f;
         clearWorld();
         clearFx();
+    }
+
+    public void reviveFromFake() {
+        hp = MAX_HP;
+        state = ST_LIVE;
+        deadT = 0f;
+        hurt = 1.6f;
+        hx = L / 2f;
+        hy = L / 2f;
+        clearProjectiles();
+        wash = 1f;
+        addRing(L / 2f, L / 2f, 12f, 420f, 0.6f, 3, 0.9f, false);
+        sparks(hx, hy, 40, 280f, 0.6f, 3.2f, 0.9f, 0.95f, 1f);
+    }
+
+    private void triggerFakeDeath() {
+        fakeDeathDone = true;
+        fakeDeathPending = true;
+        hp = 0;
+        state = ST_DEAD;
+        deadT = 0f;
+        for (int i = 0; i < 8; i++) {
+            float a = rng.nextFloat() * MathUtils.PI2;
+            float s = 60f + rng.nextFloat() * 120f;
+            sVX[i] = MathUtils.cos(a) * s;
+            sVY[i] = MathUtils.sin(a) * s + 40f;
+        }
+        fxDeath();
     }
 
     public void heal(int amount) {
@@ -457,11 +657,52 @@ public class BattleArena {
         orbTex.dispose();
         glowTex.dispose();
         ringTex.dispose();
-        throwAxeTex.dispose();
-        throwAxeOutlineTex.dispose();
+        disposeFrames(staticFlameBallTex);
+        disposeFrames(trackingFlameBallTex);
+        disposeFrames(slashWarningTex);
+        disposeFrames(slashTex);
+        disposeFrames(slashImpactTex);
+        disposeFrames(p2SlashWarningTex);
+        disposeFrames(p2SlashTex);
+        disposeFrames(p2SlashImpactTex);
+        disposeFrames(spinIgniteTex);
+        disposeFrames(spinLoopTex);
+        disposeFrames(bombWarningTex);
+        disposeFrames(bombExplosionTex);
+        disposeFrames(axeAppearTex);
+        disposeFrames(axeWarningTex);
+        disposeFrames(axeWindupTex);
+        disposeFrames(axeSwingTex);
+        disposeFrames(axeImpactTex);
+        disposeFrames(axeDisappearTex);
+        blasterTex[0].dispose();
+        blasterTex[1].dispose();
+        for (Texture[] state : phaseThreeBlasterTex) {
+            for (Texture texture : state) texture.dispose();
+        }
+    }
+
+    private static void disposeFrames(Texture[] frames) {
+        for (Texture texture : frames) texture.dispose();
     }
 
     public int hp() { return hp; }
+
+    public int hitsThisRound() { return roundHits; }
+
+    public void setAssist(int level) { assist = MathUtils.clamp(level, 0, 2); }
+
+    public int consumeBlindEdge() {
+        int edge = blindEdge;
+        blindEdge = 0;
+        return edge;
+    }
+
+    public boolean consumePing() {
+        boolean pending = pingPending;
+        pingPending = false;
+        return pending;
+    }
 
     public float fxX() { return outX; }
 
@@ -498,7 +739,7 @@ public class BattleArena {
 
     public float pulse() { return pulseV; }
 
-    // 0..1 lapit ng pader ng phase 3
+    // 0..1 lapit ng pader ng phase 2
     public float squeeze() { return squeeze; }
 
     // 0..1 spike kada malakas na kick
@@ -610,6 +851,25 @@ public class BattleArena {
         return x - (float) Math.floor(x);
     }
 
+    private boolean sonarBlind() {
+        return blindF > 0.01f;
+    }
+
+    private float sonarRadius() {
+        float u = MathUtils.clamp(sonarT / SONAR_LEN, 0f, 1f);
+        return SONAR_R * (1f - (1f - u) * (1f - u));
+    }
+
+    private float blindVis(Bullet bullet) {
+        if (blindF <= 0.01f) return 1f;
+        float dx = bullet.x - hx, dy = bullet.y - hy;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        float near = MathUtils.clamp(1f - (distance - 12f) / BLIND_LIGHT, 0f, 1f);
+        float visibility = Math.max(near, MathUtils.clamp(bullet.seen / 0.55f, 0f, 1f));
+        if (bullet.aimed && !bullet.fired) visibility = Math.max(visibility, 0.6f);
+        return MathUtils.lerp(1f, visibility, blindF);
+    }
+
     // bawat frame, pati menu
     public void tickVisual(float d, float songPos) {
         lastTickFrame = Gdx.graphics.getFrameId();
@@ -622,22 +882,7 @@ public class BattleArena {
 
         float phase = beatPhase(visT);
         float beatEnv = (float) Math.pow(1f - phase, 3.0);
-        float kick;
-        if (vis != null) {
-            for (int i = 0; i < BANDS; i++) {
-                float tgt = sample(visT, i);
-                bars[i] = tgt > bars[i] ? tgt : Math.max(tgt, bars[i] - d * 2.4f);
-            }
-            fluxEnv = sample(visT, BANDS);
-            kick = sample(visT, BANDS + 1);
-        } else {
-            for (int i = 0; i < BANDS; i++) {
-                float tgt = beatEnv * (0.4f + 0.6f * (float) Math.abs(Math.sin(i * 1.7f + animT * 3f)));
-                bars[i] = tgt > bars[i] ? tgt : Math.max(tgt, bars[i] - d * 2.4f);
-            }
-            kick = phase < 0.08f ? 1f : 0f;
-            fluxEnv = beatEnv;
-        }
+        float kick = vis != null ? sample(visT, BANDS + 1) : phase < 0.08f ? 1f : 0f;
         kickEnv = Math.max(kick, kickEnv - d * 5f);
         kickCool -= d;
         if (kick > 0.55f && prevKick <= 0.55f && kickCool <= 0f) {
@@ -655,11 +900,7 @@ public class BattleArena {
         wash = Math.max(0f, wash - d * 2.5f);
         dropImpact = Math.max(0f, dropImpact - d * 1.5f);
         pulseV = Math.min(1f, Math.max(kickEnv * 0.9f, beatEnv * 0.8f));
-        float finTarget = (seqIdx == seq.length - 1
-            && (state == ST_LIVE || state == ST_PRE || state == ST_OUT)) ? 1f : surgeF;
-        finaleBlend += (finTarget - finaleBlend) * Math.min(1f, d * 2.5f);
         if (state == ST_OPENING && openingStill) {
-            for (int i = 0; i < BANDS; i++) bars[i] = 0f;
             kickEnv = 0f;
             thumpV = 0f;
             pulseV = 0f;
@@ -708,7 +949,7 @@ public class BattleArena {
         for (int i = 0; i < 6; i++) {
             float pos = 14f + off + i * 50f;
             ev(b, K_BEAM, vertical ? pos : L / 2f, vertical ? L / 2f : pos,
-                vertical ? 90f : 0f, 28f, B(warnBeats), B(0.3f), spin, 0f, 1f, 2f);
+                vertical ? 90f : 0f, 14f, B(warnBeats), B(0.4f), spin, 0f, 1f, 2f);
         }
     }
 
@@ -734,14 +975,29 @@ public class BattleArena {
 
     private float B(float beats) { return beats * beat; }
 
-    private void clearWorld() {
+    private void clearProjectiles() {
+        for (Bullet b : bullets) freeBullet(b);
         bullets.clear();
+        for (Beam bm : beams) freeBeam(bm);
         beams.clear();
+        for (Bomb bo : bombs) freeBomb(bo);
         bombs.clear();
+        for (Pickup p : pickups) freePickup(p);
         pickups.clear();
+        for (Bone b : bones) freeBone(b);
         bones.clear();
+        for (Blaster bl : blasters) freeBlaster(bl);
+        blasters.clear();
+        axeSwipes.clear();
+        axeSwipeUntil = -1f;
+    }
+
+    private void clearWorld() {
+        clearProjectiles();
+        for (Ev e : evs) freeEv(e);
         evs.clear();
         next = 0;
+        circularFireUntil = -1f;
         freeze = 0f;
         burstT = 0f;
     }
@@ -750,6 +1006,8 @@ public class BattleArena {
                              float x, float y, float w, float h) {
         setArena(x, y, w, h);
         dmgMul = damageMul;
+        shield = 0;
+        roundHits = 0;
         clearWorld();
         hx = L / 2f;
         hy = L / 2f;
@@ -796,22 +1054,8 @@ public class BattleArena {
         Collections.sort(evs, EV_COMPARATOR);
     }
 
-    // phase 2 reveal: 15 bars na tahimik, taps blangko isang bar. dun unang volley
+    // phase 2 opening sequence, timed to the 10-second drop
     private void buildOpeningTwo() {
-        openingRing(4.0f, L / 2f, L / 2f, 12, 70f, 0f);
-        openingRing(7.0f, 70f, 230f, 14, 72f, 10f);
-        openingRing(9.5f, 230f, 70f, 14, 74f, 20f);
-        openingRain(12.6f, 2, 1.3f, 96f);
-        openingEvent(14.2f, K_AIM, -70f, 120f, 120f, 7.5f, 1.2f, 0f);
-        openingRing(15.0f, L / 2f, L / 2f, 18, 90f, 5f);
-        openingEvent(16.0f, K_AIM, L + 70f, 190f, 124f, 7.5f, 1.2f, 0f);
-        openingRain(17.1f, 2, 1.25f, 104f);
-        openingEvent(18.4f, K_AIM, 150f, -60f, 118f, 7.5f, 1.0f, 0f);
-        Collections.sort(evs, EV_COMPARATOR);
-    }
-
-    // phase 3 layer 1: isang bomba kada beat, sabay sa drop sa 10.00s
-    private void buildOpeningThree() {
         for (int i = 0; i < 13; i++) {
             openingEvent(0.55f + i * beat, K_BOMB,
                 60f + (i * 71f) % 180f, 60f + (i * 47f) % 180f,
@@ -821,6 +1065,39 @@ public class BattleArena {
         openingEvent(6.6f, K_AIM, -70f, 190f, 126f, 7.5f, 0.7f, 3f);
         openingRing(7.8f, 80f, 220f, 12, 72f, 5f);
         openingRain(8.9f, 2, 0.5f, 118f);
+        Collections.sort(evs, EV_COMPARATOR);
+    }
+
+    private float ob(float beatNo) { return offset + beatNo * beat; }
+
+    private void openingBlast(float beatNo, float x, float y, float ang, float size,
+                              float warnBeats, float onBeats, float width, int type, boolean track) {
+        openingEvent(ob(beatNo), K_BLAST, x, y, ang, size, B(warnBeats * BLAST_WARN_SCALE),
+            B(onBeats), width, type, track ? 1f : 0f, 0f);
+    }
+
+    private void buildOpeningThree() {
+        openingBlast(32f, -46f, 150f, 0f, 46f, 3f, 1.2f, 24f, 0, true);
+        openingBlast(37f, L + 46f, 150f, 180f, 46f, 3f, 1.2f, 24f, 0, true);
+        openingBlast(42f, 150f, L + 46f, -90f, 46f, 3f, 1.2f, 24f, 0, true);
+        openingBlast(46f, -46f, 70f, 0f, 46f, 3f, 1.2f, 22f, 2, true);
+        openingBlast(46f, L + 46f, 230f, 180f, 46f, 3f, 1.2f, 22f, 2, true);
+        openingBlast(52f, 150f, L + 54f, -90f, 52f, 3.2f, 1.6f, 70f, 1, false);
+        openingBlast(58f, -54f, 150f, 0f, 52f, 3.2f, 1.6f, 70f, 1, false);
+        for (int i = 0; i < 8; i++) {
+            float b = 64f + i * 4f;
+            boolean left = (i & 1) == 0;
+            openingBlast(b, left ? -46f : L + 46f, 60f + (i * 53f) % 180f, left ? 0f : 180f,
+                46f, 2.6f, 1f, 22f, i % 4 == 3 ? 2 : 0, true);
+            openingBlast(b + 2f, 40f + (i * 71f) % 220f, left ? -46f : L + 46f, left ? 90f : -90f,
+                46f, 2.6f, 1f, 22f, 0, true);
+        }
+        for (int i = 0; i < 16; i++) {
+            float a = i * 22.5f;
+            openingBlast(88f, L / 2f + MathUtils.cosDeg(a) * BLAST_R,
+                L / 2f + MathUtils.sinDeg(a) * BLAST_R, a + 192f, 46f, 4f + i * 0.5f,
+                1f, 20f, 0, false);
+        }
         Collections.sort(evs, EV_COMPARATOR);
     }
 
@@ -836,6 +1113,7 @@ public class BattleArena {
     // 11.9s drop: sequence I
     private void triggerDrop(float songPos) {
         clearWorld();
+        roundHits = 0;
         openingStill = false;
         openingMuted = false;
         roundNo++;
@@ -863,6 +1141,8 @@ public class BattleArena {
                               float x, float y, float w, float h) {
         setArena(x, y, w, h);
         dmgMul = damageMul;
+        shield = dmgMul < 1f ? 2 : 0;
+        roundHits = 0;
         clearWorld();
         openingStill = false;
         openingMuted = false;
@@ -883,7 +1163,10 @@ public class BattleArena {
 
     public Result update(float d, float songPos) {
         if (Gdx.graphics.getFrameId() != lastTickFrame) tickVisual(d, songPos);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F) || Gdx.input.isKeyJustPressed(Input.Keys.F2)) god = !god;
+        if (GameSettings.DEBUG
+            && (Gdx.input.isKeyJustPressed(Input.Keys.F) || Gdx.input.isKeyJustPressed(Input.Keys.F2))) {
+            god = !god;
+        }
         if (state == ST_DEAD) return Result.DEAD;
         if (state == ST_IDLE) return Result.RUNNING;
 
@@ -930,6 +1213,11 @@ public class BattleArena {
                     songAnchor = 0f;
                 }
                 lastSong = songPos;
+
+                if (phaseThree && !fakeDeathDone && seqIdx == 0 && songPos >= BattleChart.P3_DEATH_TIME) {
+                    triggerFakeDeath();
+                    return Result.DEAD;
+                }
                 while (next < evs.size() && evs.get(next).t < roundT - 0.25f) next++;
                 seqStartFlag = seqIdx;
                 menuIdx = -1;
@@ -957,6 +1245,14 @@ public class BattleArena {
             }
             lastSong = songPos;
 
+            // the fall happens mid-sequence, kaya dapat live ang check, hindi sa ST_PRE
+            float chartPos = songPos >= 0f ? songPos : seqStartT + roundT;
+            if (phaseThree && !fakeDeathDone && seqIdx == 0
+                && chartPos >= BattleChart.P3_DEATH_TIME) {
+                triggerFakeDeath();
+                return Result.DEAD;
+            }
+
             while (next < evs.size() && evs.get(next).t <= roundT) {
                 Ev e = evs.get(next++);
                 fire(e);
@@ -968,8 +1264,11 @@ public class BattleArena {
                 state = ST_OUT;
                 outT = 0f;
                 for (Bullet b : bullets) sparks(b.x, b.y, 2, 60f, 0.5f, 3f, 0.85f, 0.82f, 0.74f);
+                for (Bullet b : bullets) freeBullet(b);
                 bullets.clear();
+                for (Beam bm : beams) freeBeam(bm);
                 beams.clear();
+                for (Bomb bo : bombs) freeBomb(bo);
                 bombs.clear();
                 wash = 1f;
                 addRing(L / 2f, L / 2f, 20f, 380f, 0.6f, 2, 0.6f, false);
@@ -1000,6 +1299,7 @@ public class BattleArena {
     }
 
     private void moveHeart(float d) {
+        float ox = hx, oy = hy;
         boolean slow = Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT);
         float sp = slow ? SLOW : SPEED;
         if (GameSettings.battleMouse && pointerValid) {
@@ -1034,9 +1334,40 @@ public class BattleArena {
         hx = MathUtils.clamp(hx, 5f, L - 5f);
         hy = MathUtils.clamp(hy, 5f, L - 5f);
         if (spinAng != 0f) clampToSpinBox();
+        float mvx = hx - ox, mvy = hy - oy;
+        if (d > 0f && Math.sqrt(mvx * mvx + mvy * mvy) / d > 30f) { moveT += d; stillT = 0f; }
+        else { stillT += d; moveT = 0f; }
     }
 
     // puso dapat nasa loob ng playfield AT ng box
+    private float blastEnv(Blaster bl) {
+        float t = bl.age - bl.warn;
+        float grow = MathUtils.clamp(t / 0.07f, 0f, 1f);
+        float shrink = MathUtils.clamp((bl.on - t) / 0.16f, 0f, 1f);
+        return Math.min(grow, shrink) * (0.92f + 0.08f * MathUtils.sin(bl.age * 95f));
+    }
+
+    private boolean blastHurts(Blaster bl) {
+        if (bl.type == 1) return moveT > 0.05f;
+        if (bl.type == 2) return stillT > 0.09f;
+        return true;
+    }
+
+    private float[] blastColor(int type) {
+        if (phaseThree) return type == 1 ? P3_BLAST_BLUE : type == 2 ? P3_BLAST_ORANGE : P3_BLAST_WHITE;
+        return type == 1 ? BLAST_BLUE : type == 2 ? BLAST_ORANGE : BLAST_WHITE;
+    }
+
+    private void fxBlast(Blaster bl) {
+        blastKick = Math.max(blastKick, MathUtils.clamp(bl.width / 24f, 0.6f, 1.4f));
+        float rad = bl.ang * MathUtils.degreesToRadians;
+        float[] c = blastColor(bl.type);
+        sparks(bl.x + MathUtils.cos(rad) * bl.size * BLAST_MOUTH,
+            bl.y + MathUtils.sin(rad) * bl.size * BLAST_MOUTH,
+            10, 160f, 0.3f, 2.6f, c[0], c[1], c[2]);
+        if (fxOn()) { addTrauma(0.10f); fxZoom += 0.008f; }
+    }
+
     private void clampToSpinBox() {
         float half = L / 2f - 5f;
         float c = MathUtils.cosDeg(spinAng), s = MathUtils.sinDeg(spinAng);
@@ -1051,13 +1382,21 @@ public class BattleArena {
 
     private void hitPlayer() {
         if (hurt > 0f || (state != ST_LIVE && state != ST_OPENING)) return;
-        hurt = IFRAMES;
+        hurt = IFRAMES + 0.3f * assist;
+        if (shield > 0 && !god) {
+            shield--;
+            sparks(hx, hy, 24, 160f, 0.45f, 2.8f, 0.7f, 0.9f, 1f);
+            addRing(hx, hy, 6f, 70f, 0.4f, 3, 0.8f, false);
+            fxHit();
+            return;
+        }
         hitPending = true;
         wash = 1f;
         sparks(hx, hy, 34, 190f, 0.7f, 3.2f, 0.78f, 0.08f, 0.12f);
         addRing(hx, hy, 6f, 90f, 0.45f, 1, 0.8f, false);
         fxHit();
         if (god) return;
+        roundHits++;
         hp -= (int) BASE_DAMAGE;                       // isang HP lang bawat tama, kahit anong phase
         if (hp <= 0) {
             hp = 0;
@@ -1087,10 +1426,64 @@ public class BattleArena {
         float bdt = freeze > 0f ? 0f : d * (1f + 0.7f * (burstT / 0.35f));
         burstT = Math.max(0f, burstT - d);
 
+        for (int i = axeSwipes.size() - 1; i >= 0; i--) {
+            AxeSwipe swipe = axeSwipes.get(i);
+            float previousAge = swipe.age;
+            swipe.age += d;
+            float hitStart = swipe.warn + AXE_APPEAR_TIME;
+            float hitEnd = hitStart + AXE_SWING_TIME;
+            float swipeEnd = swipe.warn + AXE_ACTIVE_TIME;
+            float testStart = Math.max(previousAge, hitStart);
+            float testEnd = Math.min(swipe.age, hitEnd);
+            if (!swipe.hit && testEnd >= testStart) {
+                float startProgress = (testStart - hitStart) / AXE_SWING_TIME;
+                float endProgress = (testEnd - hitStart) / AXE_SWING_TIME;
+                float startX = axeSwipeHitX(swipe, startProgress);
+                float startY = axeSwipeHitY(swipe, startProgress);
+                float endX = axeSwipeHitX(swipe, endProgress);
+                float endY = axeSwipeHitY(swipe, endProgress);
+                if (distanceToSegmentSquared(hx, hy, startX, startY, endX, endY)
+                    <= AXE_HIT_RADIUS * AXE_HIT_RADIUS) {
+                    swipe.hit = true;
+                    hitPlayer();
+                }
+            }
+            if (swipe.age >= swipeEnd) axeSwipes.remove(i);
+        }
+
+        // blasters: the skull tracks the heart until BLAST_LOCK before the shot
+        for (int i = blasters.size() - 1; i >= 0; i--) {
+            Blaster bl = blasters.get(i);
+            bl.age += d;
+            if (bl.track && bl.age < bl.warn - BLAST_LOCK) {
+                float want = MathUtils.atan2(hy - bl.y, hx - bl.x) * MathUtils.radiansToDegrees;
+                float diff = ((want - bl.ang + 540f) % 360f) - 180f;
+                bl.ang += diff * Math.min(1f, d * 14f);
+            }
+            if (!bl.fired && bl.age >= bl.warn) { bl.fired = true; fxBlast(bl); }
+            if (bl.age >= bl.warn && bl.age < bl.warn + bl.on) {
+                bl.ang += bl.spin * d;
+                float rad = bl.ang * MathUtils.degreesToRadians;
+                float cs = MathUtils.cos(rad), sn = MathUtils.sin(rad);
+                float mx = bl.x + cs * bl.size * BLAST_MOUTH, my = bl.y + sn * bl.size * BLAST_MOUTH;
+                float dx = hx - mx, dy = hy - my;
+                float along = dx * cs + dy * sn;
+                float perp = Math.abs(dx * sn - dy * cs);
+                if (along > -4f && perp < bl.width * blastEnv(bl) * 0.5f + HIT_R - 1f && blastHurts(bl)) hitPlayer();
+            }
+            if (bl.age > bl.warn + bl.on + BLAST_LEAVE) { freeBlaster(bl); blasters.remove(i); }
+        }
+
         // bullets
         for (int i = bullets.size() - 1; i >= 0; i--) {
             Bullet b = bullets.get(i);
             b.age += bdt;
+            if (blindF > 0.05f && sonarT >= 0f) {
+                float sx = b.x - hx, sy = b.y - hy;
+                if (Math.abs((float) Math.sqrt(sx * sx + sy * sy) - sonarRadius()) < 30f)
+                    b.seen = 0.55f;
+            }
+            b.seen = Math.max(0f, b.seen - d);
             boolean waiting = b.aimed && !b.fired;
             if (waiting) {
                 if (b.age >= b.delay) {
@@ -1199,7 +1592,6 @@ public class BattleArena {
                 float[] sparkColor = activePalette()[3];
                 sparks(bo.x, bo.y, 40, 220f, 0.6f, 3.4f,
                     sparkColor[0], sparkColor[1], sparkColor[2]);
-                addRing(bo.x, bo.y, 8f, bo.R * 1.8f, 0.4f, 3, 0.8f, false);
                 wash = 1f;
                 fxBomb(bo.x, bo.y);
             }
@@ -1217,7 +1609,7 @@ public class BattleArena {
             Bone b = bones.get(i);
             b.age += d;
             b.x += b.vx * d;
-            if (b.x < -40f) { bones.remove(i); continue; }
+            if (b.x < -40f) { freeBone(b); bones.remove(i); continue; }
             float cx = MathUtils.clamp(hx, b.x - b.w / 2f, b.x + b.w / 2f);
             float cy = MathUtils.clamp(hy, b.y0, b.y1);
             float bdx = hx - cx, bdy = hy - cy;
@@ -1231,7 +1623,7 @@ public class BattleArena {
             p.age += d;
             float dx = p.x - hx, dy = p.y - hy;
             if (dx * dx + dy * dy < 12f * 12f) {
-                hp = Math.min(MAX_HP, hp + HEAL_AMOUNT);
+                hp = Math.min(MAX_HP, hp + HEAL_AMOUNT + assist);
                 sparks(p.x, p.y, 26, 150f, 0.7f, 3f, 0.62f, 0.9f, 0.78f);
                 addRing(p.x, p.y, 6f, 70f, 0.5f, 2, 0.7f, false);
                 freePickup(p);
@@ -1260,6 +1652,7 @@ public class BattleArena {
         b.holdDur = 0f;
         b.boost = 1f;
         b.killR = 0f;
+        b.seen = 0f;
         float rad = angDeg * MathUtils.degreesToRadians;
         b.vx = MathUtils.cos(rad) * spd;
         b.vy = MathUtils.sin(rad) * spd;
@@ -1324,10 +1717,152 @@ public class BattleArena {
         pickupPool.add(p);
     }
 
+    private boolean isPhaseOne() {
+        return !phaseTwo && !phaseThree;
+    }
+
+    private boolean attackAllowedInCurrentPhase(Ev e) {
+        if (e.k == K_FREEZE || e.k == K_PICKUP) return true;
+        if (phaseThree) return e.k == K_BLAST;
+        if (e.k == K_ORB || e.k == K_AIM || e.k == K_HOLD) return true;
+        if (e.k == K_BOMB) return phaseTwo;
+        if (e.k != K_BEAM) return false;
+
+        float[] p = e.p;
+        boolean crossFlame = p.length > 9 && p[9] > 0.5f && p[9] < 1.5f;
+        if (phaseTwo) return crossFlame || p.length <= 7 || p[7] <= 0.5f;
+        return false;
+    }
+
+    // grip/pivot ng axe sa world: ang swipe.x/y ay ang gitna ng arena, at ang
+    // grip ay nakalayo rito pabalik sa labas ng arena
+    private float axePivotX(AxeSwipe swipe) {
+        return swipe.x - MathUtils.cosDeg(swipe.ang) * AXE_PIVOT_PUSH;
+    }
+
+    private float axePivotY(AxeSwipe swipe) {
+        return swipe.y - MathUtils.sinDeg(swipe.ang) * AXE_PIVOT_PUSH;
+    }
+
+    private float axeSwipeHitX(AxeSwipe swipe, float progress) {
+        float framePosition = MathUtils.clamp(progress, 0f, 1f) * (AXE_SWING_HEAD_X.length - 1);
+        int first = (int) framePosition;
+        int second = Math.min(first + 1, AXE_SWING_HEAD_X.length - 1);
+        float blend = framePosition - first;
+        float localX = MathUtils.lerp(AXE_SWING_HEAD_X[first], AXE_SWING_HEAD_X[second], blend);
+        float localY = MathUtils.lerp(AXE_SWING_HEAD_Y[first], AXE_SWING_HEAD_Y[second], blend);
+        float dx = (localX - AXE_FRAME_CENTER) * AXE_FRAME_SCALE;
+        float dy = (AXE_FRAME_CENTER - localY) * AXE_FRAME_SCALE;
+        return axePivotX(swipe) + MathUtils.cosDeg(swipe.ang) * dx
+            - MathUtils.sinDeg(swipe.ang) * dy;
+    }
+
+    private float axeSwipeHitY(AxeSwipe swipe, float progress) {
+        float framePosition = MathUtils.clamp(progress, 0f, 1f) * (AXE_SWING_HEAD_Y.length - 1);
+        int first = (int) framePosition;
+        int second = Math.min(first + 1, AXE_SWING_HEAD_Y.length - 1);
+        float blend = framePosition - first;
+        float localX = MathUtils.lerp(AXE_SWING_HEAD_X[first], AXE_SWING_HEAD_X[second], blend);
+        float localY = MathUtils.lerp(AXE_SWING_HEAD_Y[first], AXE_SWING_HEAD_Y[second], blend);
+        float dx = (localX - AXE_FRAME_CENTER) * AXE_FRAME_SCALE;
+        float dy = (AXE_FRAME_CENTER - localY) * AXE_FRAME_SCALE;
+        return axePivotY(swipe) + MathUtils.sinDeg(swipe.ang) * dx
+            + MathUtils.cosDeg(swipe.ang) * dy;
+    }
+
+    private static float distanceToSegmentSquared(float px, float py, float x1, float y1,
+                                                  float x2, float y2) {
+        float dx = x2 - x1, dy = y2 - y1;
+        float lengthSquared = dx * dx + dy * dy;
+        float t = lengthSquared == 0f ? 0f
+            : MathUtils.clamp(((px - x1) * dx + (py - y1) * dy) / lengthSquared, 0f, 1f);
+        float closestX = x1 + t * dx, closestY = y1 + t * dy;
+        float offsetX = px - closestX, offsetY = py - closestY;
+        return offsetX * offsetX + offsetY * offsetY;
+    }
+
+    private void fireReplacementProjectiles(Ev e) {
+        float[] p = e.p;
+        if (isPhaseOne() && (e.k == K_BOMB || e.k == K_BEAM)) {
+            float swipeWarn = AXE_WARNING_TIME;
+            float on = e.k == K_BEAM ? Math.max(0f, p[5]) : 0f;
+            float swipeDuration = swipeWarn + AXE_ACTIVE_TIME;
+            int repeats = e.k == K_BEAM && on > 0f
+                ? Math.max(1, (int) Math.ceil(on / swipeDuration)) : 1;
+            float angle = e.k == K_BOMB ? p[6] : p[2];
+            for (Bullet bullet : bullets) freeBullet(bullet);
+            bullets.clear();
+            // kahit anong anggulo: random na ikot kada pag-atake, pantay ang
+            // pagitan ng repeats para hindi magsalubong ang mga talim
+            float spin = rng.nextFloat() * 360f;
+            float step = 360f / Math.max(1, repeats);
+            for (int i = 0; i < repeats; i++) {
+                AxeSwipe swipe = new AxeSwipe();
+                swipe.x = L / 2f;
+                swipe.y = L / 2f;
+                swipe.ang = angle + spin + i * step;
+                swipe.warn = swipeWarn;
+                swipe.age = -i * swipeDuration;
+                axeSwipes.add(swipe);
+            }
+            axeSwipeUntil = Math.max(axeSwipeUntil, roundT + swipeDuration * repeats);
+            return;
+        }
+        if (e.k == K_BOMB) {
+            int count = Math.max(1, (int) p[4]);
+            int waves = !phaseTwo && !phaseThree ? 2 : 1;
+            for (int wave = 0; wave < waves; wave++) {
+                int waveCount = wave == 0 ? count : Math.max(4, count / 2);
+                float angleOffset = wave == 0 ? 0f : 180f / count;
+                for (int i = 0; i < waveCount; i++) {
+                    Bullet bullet = addBullet(p[0], p[1],
+                        p[6] + angleOffset + i * 360f / waveCount,
+                        p[5] * (wave == 0 ? 1f : 0.9f), 6f, (int) p[7]);
+                    bullet.holdAt = 0f;
+                    bullet.holdDur = p[3] + wave * 0.14f;
+                }
+            }
+        } else if (e.k == K_BEAM) {
+            float on = Math.max(0f, p[5]);
+            int volleys = MathUtils.clamp((int) Math.ceil(on / 0.3f), 2, 8);
+            float volleyStep = on / volleys;
+            float warn = p[4];
+            int hue = p.length > 8 ? (int) p[8] : 0;
+            for (int volley = 0; volley < volleys; volley++) {
+                float angle = p[2] + p[6] * volley * volleyStep;
+                float rad = angle * MathUtils.degreesToRadians;
+                float dx = MathUtils.cos(rad) * BEAM_LEN * 0.5f;
+                float dy = MathUtils.sin(rad) * BEAM_LEN * 0.5f;
+                for (int side = -1; side <= 1; side += 2) {
+                    float x = p[0] + side * dx;
+                    float y = p[1] + side * dy;
+                    float shotAngle = angle + (side > 0 ? 180f : 0f);
+                    Bullet bullet = addBullet(x, y, shotAngle, 210f, 7f, hue);
+                    bullet.holdAt = 0f;
+                    bullet.holdDur = warn + volley * volleyStep;
+                }
+            }
+        } else if (e.k == K_BONE) {
+            float gapBottom = p[0] - p[1] * 0.5f;
+            float gapTop = p[0] + p[1] * 0.5f;
+            for (float y = 10f; y < L; y += 20f) {
+                if (y >= gapBottom && y <= gapTop) continue;
+                addBullet(L + 70f, y, 180f, p[2], 7f, (int) p[4]);
+            }
+        }
+    }
+
     private void fire(Ev e) {
+        if (isPhaseOne() && e.k != K_FREEZE && e.k != K_PICKUP && roundT < axeSwipeUntil) return;
+        if (!attackAllowedInCurrentPhase(e)) {
+            fireReplacementProjectiles(e);
+            return;
+        }
         float[] p = e.p;
         switch (e.k) {
             case K_ORB: {
+                if (phaseTwo && squeeze > 0.2f && p.length <= 6
+                    && rng.nextFloat() < 0.38f * (squeeze / 0.72f)) break;
                 Bullet b = addBullet(p[0], p[1], p[2], p[3], p[4], (int) p[5]);
                 if (p.length > 6) b.killR = p[6];
                 break;
@@ -1396,6 +1931,21 @@ public class BattleArena {
                 addBone(L + 70f, gapC + gapH / 2f, L, spd, thick, hue);
                 break;
             }
+            case K_BLAST: {
+                boolean circular = isCircularBlast(e);
+                if (!circular && e.t <= circularFireUntil) break;
+                Blaster bl = obtainBlaster();
+                bl.x = p[0]; bl.y = p[1]; bl.ang = p[2]; bl.size = p[3];
+                bl.warn = p[4]; bl.on = p[5]; bl.width = p[6];
+                bl.type = (int) p[7]; bl.track = p[8] > 0.5f;
+                bl.spin = p.length > 9 ? p[9] : 0f;
+                if (circular) {
+                    circularFireUntil = Math.max(circularFireUntil, e.t + bl.warn + bl.on + BLAST_LEAVE);
+                }
+                if (blasters.size() < 48) blasters.add(bl);
+                if (bl.type != 0 && !colorHintShown) { colorHintShown = true; colorHintPending = true; }
+                break;
+            }
             default:
                 break;
         }
@@ -1412,7 +1962,13 @@ public class BattleArena {
     }
 
     private Ev obtainEv() {
+        if (!evPool.isEmpty()) return evPool.remove(evPool.size() - 1);
         return new Ev();
+    }
+
+    private void freeEv(Ev e) {
+        e.p = null;
+        evPool.add(e);
     }
 
     // ilang column (21.4 units) ang kayang hop, base sa travel time
@@ -1473,8 +2029,8 @@ public class BattleArena {
 
     private void spinCross(float b, float warnBeats, float durBeats, float degPerSec) {
         float a0 = rng.nextInt(4) * 22.5f;
-        ev(b, K_BEAM, L / 2f, L / 2f, a0, 12f, B(warnBeats), B(durBeats), degPerSec, 0f, 1f);
-        ev(b, K_BEAM, L / 2f, L / 2f, a0 + 90f, 12f, B(warnBeats), B(durBeats), degPerSec, 0f, 1f);
+        ev(b, K_BEAM, L / 2f, L / 2f, a0, PROP_BEAM_WIDTH, B(warnBeats), B(durBeats),
+            degPerSec, 0f, 1f, 1f);
     }
 
     private void bombSet(float b, int n, float warnBeats, float spd, int count) {
@@ -1498,15 +2054,38 @@ public class BattleArena {
     private void addBone(float x, float y0, float y1, float spd, float w, int hue) {
         float lo = Math.max(0f, y0), hi = Math.min(L, y1);
         if (hi - lo < 3f) return;
-        Bone b = new Bone();
+        Bone b = obtainBone();
         b.x = x;
         b.y0 = lo;
         b.y1 = hi;
         b.w = w;
         b.vx = -spd;
         b.hue = hue;
+        b.age = 0f;
         b.active = true;
         bones.add(b);
+    }
+
+    private Bone obtainBone() {
+        if (!bonePool.isEmpty()) return bonePool.remove(bonePool.size() - 1);
+        return new Bone();
+    }
+
+    private void freeBone(Bone b) {
+        b.active = false;
+        bonePool.add(b);
+    }
+
+    private Blaster obtainBlaster() {
+        Blaster bl = blasterPool.isEmpty()
+            ? new Blaster() : blasterPool.remove(blasterPool.size() - 1);
+        bl.age = 0f;
+        bl.fired = false;
+        return bl;
+    }
+
+    private void freeBlaster(Blaster bl) {
+        blasterPool.add(bl);
     }
 
     // 1:36 bone lane. isang butas lang, sundan mo. ito na ang attack
@@ -1567,6 +2146,149 @@ public class BattleArena {
 
     private void sortEvents() {
         Collections.sort(evs, EV_COMPARATOR);
+    }
+
+    private void blast(float b, float x, float y, float ang, float size, float warnBeats,
+                       float onBeats, float width, int type, boolean track, float spin) {
+        blast(b, x, y, ang, size, warnBeats, onBeats, width, type, track, spin, false);
+    }
+
+    private void blast(float b, float x, float y, float ang, float size, float warnBeats,
+                       float onBeats, float width, int type, boolean track, float spin,
+                       boolean circular) {
+        ev(b, K_BLAST, x, y, ang, size, B(warnBeats * BLAST_WARN_SCALE), B(onBeats),
+            width, type, track ? 1f : 0f, spin, circular ? 1f : 0f);
+    }
+
+    private void blastRing(float b, int count, float radius, float startDeg, float dir,
+                           float stepBeats, float warnBeats, float onBeats, float width,
+                           float size, int type, boolean track, float laneDeg) {
+        boolean verdictRing = count == 18 && width >= 70f;
+        int ringCount = verdictRing ? count : count * 2;
+        float ringStep = (verdictRing ? stepBeats : stepBeats * 0.5f) * (phaseThree ? 0.85f : 1f);
+        float ringRadius = verdictRing ? radius : radius - 8f;
+        int cycles = phaseThree && !verdictRing ? 3 : 1;
+        float cycleStep = warnBeats + (ringCount - 1) * ringStep + onBeats + BLAST_LEAVE / beat;
+        for (int cycle = 0; cycle < cycles; cycle++) {
+            for (int i = 0; i < ringCount; i++) {
+                float a = startDeg + dir * i * 360f / ringCount;
+                float x = L / 2f + MathUtils.cosDeg(a) * ringRadius;
+                float y = L / 2f + MathUtils.sinDeg(a) * ringRadius;
+                float aim = a + 180f + ((i & 1) == 0 ? laneDeg : -laneDeg);
+                blast(b + cycle * cycleStep, x, y, aim, size,
+                    warnBeats + i * ringStep, onBeats, width, type, track, 0f, phaseThree);
+            }
+        }
+    }
+
+    private void blastCurtain(float b, int edge, float pos, float width, float size,
+                              float warnBeats, float onBeats, int type) {
+        float off = 56f;
+        switch (edge) {
+            case 0: blast(b, -off, pos, 0f, size, warnBeats, onBeats, width, type, false, 0f); break;
+            case 1: blast(b, L + off, pos, 180f, size, warnBeats, onBeats, width, type, false, 0f); break;
+            case 2: blast(b, pos, -off, 90f, size, warnBeats, onBeats, width, type, false, 0f); break;
+            default: blast(b, pos, L + off, -90f, size, warnBeats, onBeats, width, type, false, 0f); break;
+        }
+    }
+
+    private void blastComb(float b, int edge, int n, int gap, float warnBeats,
+                           float onBeats, float width) {
+        float pitch = L / n;
+        for (int i = 0; i < n; i++) {
+            if (i != gap) blastCurtain(b, edge, pitch * (i + 0.5f), width, 40f, warnBeats, onBeats, 0);
+        }
+    }
+
+    private void blastTrackBurst(float b, int n, float stepBeats, float warnBeats,
+                                float onBeats, float width, int type) {
+        for (int i = 0; i < n; i++) {
+            float a = rng.nextFloat() * 360f;
+            blast(b + i * stepBeats, L / 2f + MathUtils.cosDeg(a) * BLAST_R,
+                L / 2f + MathUtils.sinDeg(a) * BLAST_R, a + 180f, 44f,
+                warnBeats, onBeats, width, type, true, 0f);
+        }
+    }
+
+    private void blastSweep(float b, float a, float spanDeg, float warnBeats,
+                            float onBeats, float width, int type) {
+        float x = L / 2f + MathUtils.cosDeg(a) * BLAST_R, y = L / 2f + MathUtils.sinDeg(a) * BLAST_R;
+        blast(b, x, y, a + 180f - spanDeg / 2f, 54f, warnBeats, onBeats, width, type, false,
+            spanDeg / B(onBeats));
+    }
+
+    private void buildSeqThree(int idx) {
+        float dir = (roundNo & 1) == 0 ? 1f : -1f;
+        lastGap = 7;
+        if (idx == 0) {
+            blastRing(0f, 10, BLAST_R, 90f, dir, 0.5f, 2.5f, 1.1f, 22f, 46f, 0, false, 0f);
+            blastRing(7f, 12, BLAST_R, 0f, -dir, 0.4f, 3f, 1f, 20f, 46f, 0, true, 0f);
+            blastCurtain(13.5f, 3, 150f, 74f, 54f, 2.5f, 1.4f, 1);
+            blastRing(15f, 12, BLAST_R + 2f, 30f, dir, 0.33f, 2.6f, 0.9f, 20f, 46f, 0, false, 14f);
+            blastCurtain(23.5f, 0, 150f, 74f, 54f, 2.5f, 1.4f, 2);
+            blastRing(25f, 14, BLAST_R + 4f, 10f, -dir, 0.3f, 3f, 0.9f, 20f, 46f, 0, true, 0f);
+            ev(28f, K_PICKUP, 150f, 40f);
+            blastComb(33f, 3, 6, 3, 2.4f, 1.2f, 46f);
+            blastTrackBurst(36.5f, 7, 0.5f, 2.2f, 0.9f, 20f, 0);
+            blastCurtain(43f, 1, 80f, 74f, 54f, 2.5f, 1.4f, 2);
+            blastSweep(43.5f, 200f, 60f, 2.2f, 3f, 18f, 0);
+            blastCurtain(48f, 2, 150f, 74f, 54f, 2.5f, 1.4f, 1);
+            blastComb(52.5f, 0, 6, 4, 2.4f, 1.2f, 46f);
+            blastRing(55f, 12, BLAST_R + 2f, 0f, dir, 0.25f, 2.4f, 0.9f, 20f, 46f, 0, false, 8f);
+            ev(58f, K_PICKUP, 262f, 38f);
+            blastTrackBurst(61f, 9, 0.3f, 2f, 0.8f, 20f, 0);
+            blastRing(66f, 18, BLAST_R, 0f, 1f, 0f, 3.5f, 2.2f, 70f, 46f, 0, false, 0f);
+            blastRing(72f, 16, BLAST_R, 0f, dir, 0.2f, 2.2f, 0.9f, 18f, 44f, 0, true, 0f);
+            blastComb(78.5f, 1, 6, 2, 2.2f, 1.1f, 46f);
+            blastSweep(81f, 20f, 60f, 2.2f, 3f, 18f, 0);
+            blastSweep(81f, 200f, 60f, 2.2f, 3f, 18f, 0);
+            blastCurtain(85f, 3, 150f, 74f, 54f, 2.5f, 1.4f, 2);
+            blastRing(86f, 12, BLAST_R + 2f, 20f, -dir, 0.25f, 2.4f, 0.9f, 20f, 46f, 0, false, 10f);
+            blastCurtain(92f, 0, 150f, 74f, 54f, 2.5f, 1.4f, 1);
+            blastComb(96f, 2, 6, 1, 1.8f, 0.7f, 46f);
+        } else {
+            blastTrackBurst(0f, 6, 0.5f, 2f, 0.9f, 20f, 0);
+            blastComb(4.5f, 3, 6, 2, 2f, 1f, 46f);
+            blastTrackBurst(8f, 8, 0.33f, 1.8f, 0.8f, 20f, 0);
+            blastCurtain(12f, 0, 220f, 74f, 54f, 2.4f, 1.3f, 2);
+            blastTrackBurst(13f, 10, 0.2f, 1.6f, 0.7f, 18f, 0);
+            blastCurtain(16.5f, 1, 150f, 74f, 54f, 2.4f, 1.3f, 1);
+            blastRing(20f, 16, BLAST_R, 90f, dir, 0.16f, 2.2f, 0.8f, 20f, 46f, 0, false, 10f);
+            blastRing(27f, 14, BLAST_R + 2f, 0f, -dir, 0.22f, 2.2f, 0.8f, 18f, 46f, 0, true, 0f);
+            blastCurtain(34f, 3, 150f, 74f, 54f, 2.4f, 1.3f, 1);
+            blastRing(38.5f, 16, BLAST_R + 4f, 45f, dir, 0.15f, 2f, 0.8f, 20f, 46f, 0, false, 14f);
+            blastCurtain(44f, 2, 150f, 74f, 54f, 2.4f, 1.3f, 2);
+            blastRing(45f, 14, BLAST_R + 2f, 20f, -dir, 0.2f, 2.4f, 0.8f, 18f, 46f, 0, true, 0f);
+            ev(52f, K_PICKUP, 150f, 40f);
+            blastSweep(52f, 90f, 60f, 2f, 3f, 18f, 0);
+            blastSweep(52f, 270f, 60f, 2f, 3f, 18f, 0);
+            blastComb(56f, 0, 6, 3, 2.4f, 1.2f, 46f);
+            blastComb(60.5f, 1, 6, 3, 2.4f, 1.2f, 46f);
+            blastCurtain(65f, 0, 220f, 74f, 54f, 2.4f, 1.3f, 2);
+            blastCurtain(65f, 1, 80f, 74f, 54f, 2.4f, 1.3f, 2);
+            blastCurtain(70f, 3, 80f, 74f, 54f, 2.4f, 1.3f, 1);
+            blastCurtain(70f, 2, 220f, 74f, 54f, 2.4f, 1.3f, 1);
+            blastTrackBurst(74f, 10, 0.3f, 2f, 0.8f, 20f, 0);
+            blastRing(79f, 12, BLAST_R + 2f, 0f, dir, 0.25f, 2.4f, 0.9f, 20f, 46f, 0, false, 12f);
+            ev(84f, K_PICKUP, 38f, 38f);
+            blastComb(86f, 3, 6, 1, 2.2f, 1.1f, 46f);
+            blastSweep(88f, 160f, 60f, 2f, 3f, 18f, 0);
+            blastRing(92f, 18, BLAST_R + 2f, 90f, dir, 0.14f, 2.2f, 0.8f, 18f, 46f, 0, true, 0f);
+            blastRing(100f, 14, BLAST_R + 2f, 0f, -dir, 0.2f, 2.2f, 0.8f, 20f, 46f, 0, false, 12f);
+            blastCurtain(106f, 2, 150f, 74f, 54f, 2.4f, 1.3f, 1);
+            blastTrackBurst(110f, 9, 0.25f, 1.8f, 0.7f, 18f, 0);
+            blastCurtain(114f, 0, 150f, 74f, 54f, 2.4f, 1.3f, 2);
+            blastComb(116.5f, 1, 6, 4, 2.2f, 1f, 46f);
+            blastCurtain(120f, 3, 150f, 90f, 60f, 3f, 1.6f, 1);
+            blastSweep(123f, 45f, 70f, 3f, 4f, 20f, 0);
+            ev(127f, K_PICKUP, 150f, 40f);
+            blastCurtain(129f, 1, 150f, 90f, 60f, 3f, 1.6f, 2);
+            blastRing(132f, 12, BLAST_R + 2f, 10f, dir, 0.3f, 3f, 1f, 22f, 46f, 0, false, 12f);
+            blastTrackBurst(140f, 8, 0.25f, 1.6f, 0.6f, 18f, 0);
+            blastComb(143f, 0, 6, 2, 1.8f, 0.8f, 46f);
+            blastTrackBurst(146f, 10, 0.2f, 1.5f, 0.6f, 18f, 0);
+            blastRing(149f, 16, BLAST_R, 0f, dir, 0.1f, 1.8f, 0.6f, 18f, 44f, 0, true, 0f);
+        }
     }
 
     // isang chart kada sequence, relative sa simula. rain ~3.4 beats bago umabot
@@ -1666,6 +2388,7 @@ public class BattleArena {
                 bombSet(38f, 2, 2f, 150f, 16);
                 g = nextGap(g);
                 implode(40f, g, 112f, 36, 4);
+                aimBurst(43f, 6, 0.35f, 1.1f, 0, spd + 25f);
                 break;
             }
             default: {  // INFERNO: everything, faster, no breathing room, two heals
@@ -1752,12 +2475,16 @@ public class BattleArena {
 
     // zipper: talon kada row
     private void zipper(float b0, int n, float stepBeats, float spd, int gap) {
+        float step = Math.max(stepBeats, 0.12f / beat);
+        int maxShift = maxShiftCols(step, spd);
         int g = MathUtils.clamp(gap, 1, 12);
         for (int i = 0; i < n; i++) {
-            g = MathUtils.clamp(g + ((i & 1) == 0 ? 3 : -2), 1, 12);
+            int requestedShift = (i & 1) == 0 ? 3 : -2;
+            int shift = MathUtils.clamp(requestedShift, -maxShift, maxShift);
+            g = MathUtils.clamp(g + shift, 1, 12);
             for (int c = 0; c < 14; c++) {
                 if (c == g || c == g + 1) continue;
-                ev(b0 + i * stepBeats, K_ORB, 10.7f + c * 21.4f, L + 120f, -90f, spd, 7f,
+                ev(b0 + i * step, K_ORB, 10.7f + c * 21.4f, L + 120f, -90f, spd, 7f,
                     (c + i) % 2 == 0 ? 1 : 0);
             }
         }
@@ -1765,10 +2492,15 @@ public class BattleArena {
 
     // gulong ng ilaw
     private void kaleido(float b, float warnBeats, float durBeats, float spin, int arms) {
-        for (int i = 0; i < arms; i++) {
-            ev(b, K_BEAM, L / 2f, L / 2f, i * (360f / arms), 11f, B(warnBeats), B(durBeats),
-                spin, 0f, 4f);
-        }
+        float warn = Math.max(B(warnBeats), MIN_BEAM_WARN);
+        float lead = (warn - B(warnBeats)) / beat;
+        float over = Math.abs(spin) / KALEIDO_MAX_SPIN;
+        float armScale = Math.max(1f, arms / 4f);
+        float spinSpeed = Math.min(KALEIDO_MAX_SPIN,
+            Math.abs(spin) * Math.max(1f, armScale + (over > 1.6f ? 0.5f : 0f)));
+        spin = Math.signum(spin) * spinSpeed;
+        ev(b - lead, K_BEAM, L / 2f, L / 2f, 0f, PROP_BEAM_WIDTH, warn, B(durBeats),
+            spin, 0f, 4f, 1f);
     }
 
     // crossfire, isa-isa ang gilid
@@ -1786,172 +2518,7 @@ public class BattleArena {
         }
     }
 
-    // apat na sequence: 20.94 / 52.31 / 82.38 / 103.30. spin sa 1:43
     private void buildSeqTwo(int idx) {
-        int d = seqDiff[idx];
-        float spd = 200f + 10f * d;
-        float dir = (roundNo & 1) == 0 ? 1f : -1f;
-        lastGap = 7;
-        float spin = dir * (70f + 10f * d);
-
-        switch (idx) {
-            case 0: {   // DESCENT: the drop, bagong idea kada phrase
-                spiral(0f, 18, 0.5f, 150f, 3, 21f);
-                pincer(2f, 205f, true);
-                crossfire(5f, 10, 1f, 245f);
-                kaleido(10f, 1.5f, 6f, spin, 6);
-                zipper(12f, 8, 0.5f, 220f, 4);
-                bloom(15f, L / 2f, L / 2f, 24, 130f, 0f);
-                ev(18f, K_PICKUP, 150f, 40f);
-                pincer(19f, 210f, false);
-                spiral(21f, 14, 0.5f, 158f, 4, -17f);
-                crossfire(25f, 10, 1f, 250f);
-                zipper(28f, 8, 0.5f, 228f, 9);
-                kaleido(31f, 1.5f, 6f, -spin, 6);
-                bloom(34f, 150f, 150f, 22, 135f, 9f);
-                pincer(37f, 215f, true);
-                spiral(39f, 16, 0.5f, 162f, 3, 19f);
-                crossfire(43f, 10, 0.75f, 255f);
-                zipper(45f, 8, 0.5f, 232f, 6);
-                ev(48f, K_PICKUP, 262f, 38f);
-                kaleido(50f, 1.25f, 6f, spin, 6);
-                bloom(53f, L / 2f, L / 2f, 28, 150f, 0f);
-                pincer(56f, 220f, false);
-                spiral(58f, 18, 0.5f, 166f, 4, -15f);
-                ev(62f, K_FREEZE, B(1.5f));
-                crossfire(63f, 8, 0.5f, 260f);
-                // huling act: walang pahinga
-                pincer(67f, 225f, true);
-                spiral(69f, 12, 0.5f, 172f, 4, 22f);
-                zipper(71.5f, 8, 0.5f, 242f, 5);
-                kaleido(73.5f, 1.25f, 6f, -spin * 1.2f, 8);
-                crossfire(74f, 8, 0.25f, 265f);
-                bloom(76.5f, L / 2f, L / 2f, 26, 190f, 0f);
-                break;
-            }
-            case 1: {   // THRALL: malakas, tapos breakdown, tapos rebuild
-                kaleido(0f, 1.5f, 5f, spin, 4);
-                pincer(2f, 205f, true);
-                spiral(4f, 15, 0.5f, 155f, 3, 20f);
-                crossfire(8f, 10, 0.75f, 252f);
-                zipper(10f, 7, 0.5f, 225f, 3);
-                bloom(13f, 120f, 180f, 22, 135f, 0f);
-                ev(16f, K_PICKUP, 38f, 38f);
-                kaleido(17f, 1.5f, 5f, -spin, 4);
-                pincer(19f, 210f, false);
-                spiral(21f, 12, 0.5f, 158f, 4, -18f);
-                crossfire(24f, 10, 0.75f, 215f);
-                zipper(26f, 7, 0.5f, 228f, 10);
-                bloom(29f, L / 2f, L / 2f, 26, 140f, 15f);
-                // breakdown: mabagal, malapad, mabigat
-                ev(32f, K_FREEZE, B(1f));
-                bloom(34f, L / 2f, L / 2f, 16, 95f, 0f);
-                pincer(37f, 145f, true);
-                bloom(40f, 90f, 210f, 14, 100f, 22f);
-                ev(42f, K_PICKUP, 262f, 38f);
-                pincer(44f, 150f, false);
-                bloom(47f, L / 2f, L / 2f, 18, 105f, 0f);
-                crossfire(50f, 6, 1.5f, 200f);
-                ev(53f, K_FREEZE, B(1.5f));
-                // rebuild papuntang second drop
-                spiral(55f, 14, 0.5f, 172f, 3, 22f);
-                kaleido(59f, 1.25f, 5f, spin, 6);
-                pincer(61f, 222f, true);
-                zipper(63f, 8, 0.5f, 238f, 5);
-                bloom(66f, L / 2f, L / 2f, 28, 160f, 0f);
-                spiral(68f, 14, 0.5f, 178f, 3, -24f);
-                zipper(70.5f, 8, 0.5f, 248f, 4);
-                crossfire(71f, 6, 0.25f, 268f);
-                ev(73f, K_FREEZE, B(1.5f));
-                break;
-            }
-            case 2: {   // VORTEX: lahat umiikot
-                spiral(0f, 20, 0.5f, 165f, 4, 26f);
-                kaleido(2f, 1.25f, 6f, spin * 1.4f, 6);
-                zipper(4f, 8, 0.5f, 235f, 7);
-                bloom(7f, L / 2f, L / 2f, 30, 150f, 0f);
-                pincer(9f, 225f, true);
-                spiral(11f, 18, 0.5f, 170f, 3, -24f);
-                crossfire(14f, 10, 0.75f, 230f);
-                ev(16f, K_PICKUP, 150f, 40f);
-                kaleido(17f, 1.25f, 6f, -spin * 1.4f, 6);
-                zipper(19f, 8, 0.5f, 240f, 3);
-                bloom(22f, 90f, 210f, 24, 155f, 18f);
-                spiral(24f, 16, 0.5f, 175f, 4, 27f);
-                pincer(27f, 230f, false);
-                crossfire(29f, 10, 0.75f, 270f);
-                ev(32f, K_PICKUP, 262f, 38f);
-                kaleido(33f, 1.25f, 5f, spin * 1.6f, 8);
-                zipper(35f, 8, 0.5f, 245f, 9);
-                bloom(38f, L / 2f, L / 2f, 32, 165f, 0f);
-                spiral(40f, 16, 0.5f, 180f, 3, -28f);
-                ev(44f, K_FREEZE, B(1.5f));
-                crossfire(44.5f, 6, 0.25f, 275f);
-                bloom(46f, L / 2f, L / 2f, 22, 195f, 0f);
-                break;
-            }
-            default: {  // COLLAPSE: the box leaves its frame; everything escalates toward 1:58
-                float g = rng.nextFloat() * 360f;
-                // act I
-                spiral(0f, 16, 0.5f, 175f, 4, 25f);
-                kaleido(2f, 1.25f, 6f, spin * 1.5f, 6);
-                zipper(4f, 8, 0.5f, 250f, 6);
-                bloom(7f, L / 2f, L / 2f, 30, 160f, 0f);
-                pincer(9f, 235f, true);
-                crossfire(11f, 10, 0.75f, 245f);
-                implode(14f, g, 118f, 40, 4);
-                ev(16f, K_PICKUP, 38f, 38f);
-                kaleido(17f, 1.25f, 6f, -spin * 1.7f, 8);
-                zipper(19f, 8, 0.5f, 255f, 4);
-                bloom(22f, 90f, 210f, 26, 165f, 15f);
-                spiral(24f, 14, 0.5f, 185f, 4, 28f);
-                g = nextGap(g);
-                implode(28f, g, 120f, 40, 4);
-                pincer(30f, 240f, false);
-                // act II
-                kaleido(33f, 1.25f, 6f, spin * 1.9f, 6);
-                ev(34f, K_PICKUP, 262f, 38f);
-                zipper(35f, 8, 0.5f, 260f, 10);
-                bloom(38f, L / 2f, L / 2f, 34, 170f, 0f);
-                spiral(40f, 8, 0.5f, 190f, 3, -30f);
-                ev(44f, K_FREEZE, B(1.5f));
-                crossfire(45.5f, 10, 0.5f, 285f);
-                kaleido(48f, 1.25f, 6f, -spin * 2f, 8);
-                zipper(50f, 8, 0.5f, 265f, 7);
-                bloom(53f, 120f, 180f, 30, 175f, 9f);
-                g = nextGap(g);
-                implode(55f, g, 122f, 40, 4);
-                spiral(57f, 8, 0.5f, 195f, 4, 30f);
-                // act III: walang hininga
-                ev(60f, K_PICKUP, 150f, 40f);
-                kaleido(61f, 1f, 6f, spin * 2.2f, 8);
-                pincer(63f, 250f, true);
-                crossfire(65f, 12, 0.5f, 255f);
-                bloom(68f, L / 2f, L / 2f, 36, 180f, 0f);
-                spiral(70f, 12, 0.5f, 200f, 3, -32f);
-                zipper(74f, 8, 0.5f, 270f, 5);
-                kaleido(77f, 1f, 5f, -spin * 2.4f, 8);
-                bloom(80f, 90f, 210f, 30, 185f, 20f);
-                spiral(82f, 8, 0.5f, 205f, 4, 34f);
-                ev(86f, K_PICKUP, 38f, 262f);
-                pincer(88f, 255f, false);
-                crossfire(90f, 12, 0.5f, 295f);
-                // act IV: pigil hininga, tapos boom sa 136.0s
-                kaleido(92f, 1f, 4f, spin * 2.6f, 10);
-                ev(97f, K_FREEZE, B(2f));
-                g = nextGap(g);
-                implode(99f, g, 125f, 40, 4);
-                spiral(99.5f, 14, 0.25f, 215f, 5, 18f);
-                crossfire(100.5f, 10, 0.5f, 305f);
-                bloom(104f, L / 2f, L / 2f, 36, 190f, 0f);
-                zipper(105f, 6, 0.2f, 285f, 4);
-                kaleido(105.5f, 0.5f, 3f, spin * 3f, 10);
-                break;
-            }
-        }
-    }
-
-    private void buildSeqThree(int idx) {
         int d = seqDiff[idx];
         float spd = 190f + 11f * d;
         float spin = ((roundNo & 1) == 0 ? 1f : -1f) * (65f + 9f * d);
@@ -2021,7 +2588,8 @@ public class BattleArena {
                 zipper(25f, 8, 0.4f, spd + 32f, 4);
                 bloom(27f, 90f, 210f, 26, 170f, 20f);
                 ev(29f, K_FREEZE, B(1.2f));
-                // 1:36 remix: buto lang, walang beam, walang orb
+                // 1:36 remix: projectiles lead into the bone-lane replacement
+                crossfire(31.5f, 6, 0.5f, spd + 24f);
                 boneLane(35.5f, 46.4f);
                 ev(46.1f, K_PICKUP, 150f, 40f);
                 break;
@@ -2105,10 +2673,13 @@ public class BattleArena {
         pickDone = false;
         outX = outY = outRot = 0f;
         outScale = 1f;
-        spinAng = spinT = spinBoomT = 0f;
-        spinDir = 1f;
-        spinMoveT = spinMoveLen = 0f;
-        spinFromX = spinFromY = spinToX = spinToY = 0f;
+        spinAng = 0f;
+        blindF = 0f;
+        sonarT = -1f;
+        blindWas = false;
+        blindEdge = 0;
+        pingPending = false;
+        lastPingBeat = -1;
         for (int i = 0; i < CRN; i++) cLife[i] = 0f;
         for (int i = 0; i < SN; i++) shLife[i] = 0f;
         cueIdx = 0;
@@ -2204,109 +2775,20 @@ public class BattleArena {
         tpTR = st[2];
     }
 
-    // sequence III (141/143/145/147): teleport ang arena, hinahabol ng camera
-    // 1:43: bitaw na ang arena
-    private boolean spinFinaleActive() {
-        return phaseTwo && seqIdx == seq.length - 1 && state == ST_LIVE && fxLive;
-    }
-
-    // true habang tumatakbo ang finale
-    public boolean spinFinale() {
-        return spinFinaleActive();
-    }
-
-    // 0..1 sa spin finale
-    public float finaleProgress() {
-        return spinFinaleActive() ? MathUtils.clamp(roundT / Math.max(0.01f, roundLen), 0f, 1f) : 0f;
-    }
-
-    // isang leg ng spin, sa beats
-    private static final float SPIN_LEG_BEATS = 10f;
-    // px na iniwan sa gilid
-    private static final float SPIN_MARGIN = 30f;
-
-    // 1:43: kawala ang box. umiikot at lumilipad, camera nakapirme
-    private void tickSpinFinale(float d) {
-        float prog = finaleProgress();
-        spinT += d;
-        spinAng += d * spinDir * (17f + 9f * secLevel) * (1f + 1.15f * prog);
-
-        // gaano kalayo pwede ang umiikot na box
-        float halfDiag = (aw / 2f) * (Math.abs(MathUtils.cosDeg(spinAng))
-            + Math.abs(MathUtils.sinDeg(spinAng)));
-        float roomX = Math.max(0f, scrW / 2f - SPIN_MARGIN - halfDiag);
-        float roomY = Math.max(0f, scrH / 2f - SPIN_MARGIN - halfDiag);
-
-        spinMoveT += d;
-        if (spinMoveT >= spinMoveLen) {
-            spinFromX = tpTX;
-            spinFromY = tpTY;
-            spinToX = spinStop(spinFromX, roomX);
-            spinToY = spinStop(spinFromY, roomY);
-            spinMoveT = 0f;
-            spinMoveLen = SPIN_LEG_BEATS * beat * (0.85f + 0.35f * prog);
-            spinDir = -spinDir;
-            addTrauma(0.2f + 0.25f * prog);
-            addRing(L / 2f, L / 2f, 20f, 260f, 0.45f, 3, 0.55f, false);
-            // speed lines
-            tpStreakAng = MathUtils.atan2(spinToY - spinFromY, spinToX - spinFromX)
-                * MathUtils.radiansToDegrees;
-            tpStreakT = 0.22f;
-        }
-
-        // ease para may launch at settle
-        float u = MathUtils.clamp(spinMoveT / Math.max(0.05f, spinMoveLen), 0f, 1f);
-        float e = u * u * (3f - 2f * u);
-        tpX = tpTX = spinFromX + (spinToX - spinFromX) * e;
-        tpY = tpTY = spinFromY + (spinToY - spinFromY) * e;
-
-        // box ang gumagalaw, hindi camera
-        camVX += (-62f * camX - 8.5f * camVX) * d;
-        camVY += (-62f * camY - 8.5f * camVY) * d;
-        camX += camVX * d;
-        camY += camVY * d;
-
-        spinBoomT = Math.max(0f, spinBoomT - d);
-        if (thumpV > 0.7f && spinBoomT <= 0f) {
-            spinBoomT = 0.26f;
-            addTrauma(0.6f + 0.5f * prog);
-            fxZoom += 0.08f + 0.06f * prog;
-            flashV = Math.max(flashV, 0.42f + 0.22f * prog);
-            fxImpact(0.8f);
-            addRing(L / 2f, L / 2f, 24f, 520f, 0.5f, 1, 0.85f, false);
-            if (prog > 0.5f) addRing(L / 2f, L / 2f, 24f, 640f, 0.7f, 4, 0.7f, false);
-            if (prog > 0.3f) shatterBox(3, 0.5f + 0.5f * prog);
-        }
-    }
-
-    // bagong stop, dapat malayo sa dati
-    private float spinStop(float from, float room) {
-        float t = (rng.nextFloat() * 2f - 1f) * room;
-        if (room > 1f && Math.abs(t - from) < room) {
-            t = (from >= 0f ? -room : room) * (0.55f + 0.45f * rng.nextFloat());
-        }
-        return t;
-    }
-
     private void tickTeleport(float d, float st) {
         if (tpBeats.length == 0) {
-            if (spinFinaleActive()) {
-                tickSpinFinale(d);
-            } else {
-                // pahingahin ang arena
-                tpTX = tpTY = tpTR = 0f;
-                float e = 1f - (float) Math.exp(-5.5f * d);
-                tpX += (0f - tpX) * e;
-                tpY += (0f - tpY) * e;
-                tpR += (0f - tpR) * e;
-                float snap = Math.round(spinAng / 90f) * 90f;
-                spinAng += (snap - spinAng) * (1f - (float) Math.exp(-14f * d));
-                if (Math.abs(snap - spinAng) < 0.3f) spinAng = 0f;
-                camVX += (-62f * camX - 8.5f * camVX) * d;
-                camVY += (-62f * camY - 8.5f * camVY) * d;
-                camX += camVX * d;
-                camY += camVY * d;
-            }
+            tpTX = tpTY = tpTR = 0f;
+            float e = 1f - (float) Math.exp(-5.5f * d);
+            tpX += (0f - tpX) * e;
+            tpY += (0f - tpY) * e;
+            tpR += (0f - tpR) * e;
+            float snap = Math.round(spinAng / 90f) * 90f;
+            spinAng += (snap - spinAng) * (1f - (float) Math.exp(-14f * d));
+            if (Math.abs(snap - spinAng) < 0.3f) spinAng = 0f;
+            camVX += (-62f * camX - 8.5f * camVX) * d;
+            camVY += (-62f * camY - 8.5f * camVY) * d;
+            camX += camVX * d;
+            camY += camVY * d;
             tpW += (0f - tpW) * Math.min(1f, d * 2.5f);
             tpStreakT = Math.max(0f, tpStreakT - d);
             tpFlash = Math.max(0f, tpFlash - d * 9f);
@@ -2434,12 +2916,12 @@ public class BattleArena {
         float target = table(sect, st);
         secLevel += (target - secLevel) * Math.min(1f, d * (target > secLevel ? 14f : 3f));
 
-        // phase 3: humihinga ang pader
+        // phase 2: humihinga ang pader
         float sq = 0f;
         int wallNow = -1;
-        if (phaseThree) {
-            for (int i = 0; i < P3_WALL.length; i += 3) {
-                float a = P3_WALL[i], b = P3_WALL[i + 1], dep = P3_WALL[i + 2];
+        if (phaseTwo) {
+            for (int i = 0; i < P2_WALL.length; i += 3) {
+                float a = P2_WALL[i], b = P2_WALL[i + 1], dep = P2_WALL[i + 2];
                 if (st >= a && st < b) {
                     float edge = Math.min((st - a) / 0.9f, (b - st) / 0.9f);
                     sq = Math.max(sq, dep * MathUtils.clamp(edge, 0f, 1f));
@@ -2464,6 +2946,24 @@ public class BattleArena {
             wallIdx = -1;
         }
         squeeze += (sq - squeeze) * Math.min(1f, d * (sq > squeeze ? 4.5f : 6f));
+
+        boolean blind = phaseTwo && st >= P2_BLIND[0] && st < P2_BLIND[1]
+            && (state == ST_LIVE || state == ST_PRE || state == ST_OUT);
+        if (blind != blindWas) {
+            blindWas = blind;
+            blindEdge = blind ? 1 : -1;
+        }
+        blindF += ((blind ? 1f : 0f) - blindF) * Math.min(1f, d * (blind ? 6f : 9f));
+        int pingBeat = (int) Math.floor((visT - offset) / beat);
+        if (blindF > 0.05f && pingBeat != lastPingBeat && (pingBeat & 1) == 0) {
+            sonarT = 0f;
+            pingPending = true;
+        }
+        lastPingBeat = pingBeat;
+        if (sonarT >= 0f) {
+            sonarT += d;
+            if (sonarT > SONAR_LEN) sonarT = -1f;
+        }
 
         float tn = 0f;
         for (int i = 0; i < tens.length; i += 2) {
@@ -3003,17 +3503,18 @@ public class BattleArena {
 
     private void tint(SpriteBatch b, int hue, float a) {
         float[] c = activePalette()[Math.abs(hue) % PAL.length];
+        float al = MathUtils.clamp(a, 0f, 1f);
         if (openingMuted) {
-            if (phaseThree) b.setColor(0.28f, 0.12f, 0.36f, MathUtils.clamp(a, 0f, 1f));
-            else if (phaseTwo) b.setColor(0.68f, 0.22f, 0.055f, MathUtils.clamp(a, 0f, 1f));
-            else b.setColor(0.58f, 0.32f, 0.12f, MathUtils.clamp(a, 0f, 1f));
+            if (phaseThree) b.setColor(0.42f, 0.30f, 0.58f, al);
+            else if (phaseTwo) b.setColor(0.28f, 0.12f, 0.36f, al);
+            else b.setColor(0.58f, 0.32f, 0.12f, al);
             return;
         }
         if (dropImpact > 0f) {
             float t = MathUtils.clamp(dropImpact, 0f, 1f);
-            float r = phaseThree ? 1f : phaseTwo ? 1f : 0.98f;
-            float g = phaseThree ? 0.82f : phaseTwo ? 0.2f : 0.4f;
-            float bl = phaseThree ? 1f : phaseTwo ? 0.025f : 0.045f;
+            float r = phaseThree || phaseTwo ? 1f : 0.98f;
+            float g = phaseThree ? 0.78f : phaseTwo ? 0.82f : 0.4f;
+            float bl = phaseThree || phaseTwo ? 1f : 0.045f;
             b.setColor(MathUtils.lerp(c[0], r, t), MathUtils.lerp(c[1], g, t),
                 MathUtils.lerp(c[2], bl, t), MathUtils.clamp(a, 0f, 1f));
             return;
@@ -3043,22 +3544,63 @@ public class BattleArena {
             0, 0, texture.getWidth(), texture.getHeight(), false, flipY);
     }
 
-    private void drawOutlinedSprite(SpriteBatch b, Texture texture, Texture outline, float cx, float cy,
-                                    float maxSize, float rotation, float alpha, int hue, boolean flipY) {
-        float[] c = activePalette()[Math.abs(hue) % PAL.length];
-        // phase 1: orange rim para dumikit sa dilim
-        float width = (phaseTwo || phaseThree) ? Math.max(1.2f, maxSize * 0.006f) : Math.max(2.6f, maxSize * 0.026f);
-        int ring = (phaseTwo || phaseThree) ? 8 : 12;
-        if (phaseTwo || phaseThree) b.setColor(c[0] * 0.5f, c[1] * 0.5f, c[2] * 0.5f, alpha * 0.8f);
-        else b.setColor(1f, 0.46f, 0.06f, alpha * 0.95f);
-        for (int i = 0; i < ring; i++) {
-            float angle = i * MathUtils.PI2 / ring;
-            float ox = MathUtils.cos(angle) * width, oy = MathUtils.sin(angle) * width;
-            drawCenteredSprite(b, outline, cx + ox, cy + oy, maxSize, rotation, flipY);
+    private void drawFrameAnimation(SpriteBatch batch, Texture[] frames, float progress,
+                                    float cx, float cy, float size, float rotation, float alpha) {
+        float framePosition = MathUtils.clamp(progress, 0f, 1f) * (frames.length - 1);
+        int firstFrame = (int) framePosition;
+        int secondFrame = Math.min(firstFrame + 1, frames.length - 1);
+        float blend = framePosition - firstFrame;
+
+        batch.setColor(1f, 1f, 1f, alpha * (1f - blend));
+        drawCenteredSprite(batch, frames[firstFrame], cx, cy, size, rotation, false);
+        if (secondFrame != firstFrame) {
+            batch.setColor(1f, 1f, 1f, alpha * blend);
+            drawCenteredSprite(batch, frames[secondFrame], cx, cy, size, rotation, false);
         }
-        // fill: full phase color
-        b.setColor(c[0], c[1], c[2], alpha);
-        drawCenteredSprite(b, texture, cx, cy, maxSize, rotation, flipY);
+        batch.setColor(1f, 1f, 1f, 1f);
+    }
+
+    private void drawArenaEdgeTrail(SpriteBatch batch, float alpha) {
+        float left = wx(0f), right = wx(L), bottom = wy(0f), top = wy(L);
+        float[] color = activePalette()[1];
+        float width = right - left, height = top - bottom;
+        batch.setColor(color[0], color[1], color[2], 0.12f * alpha);
+        bar(batch, (left + right) / 2f, bottom, width, Math.max(1f, k), 0f);
+        bar(batch, (left + right) / 2f, top, width, Math.max(1f, k), 0f);
+        bar(batch, left, (bottom + top) / 2f, height, Math.max(1f, k), 90f);
+        bar(batch, right, (bottom + top) / 2f, height, Math.max(1f, k), 90f);
+
+        float perimeter = 4f * L;
+        float distance = (animT * 105f) % perimeter;
+        float remaining = 30f;
+        batch.setColor(color[0], color[1], color[2], 0.62f * alpha);
+        for (int i = 0; remaining > 0.001f && i < 4; i++) {
+            int edge = (int) (distance / L);
+            float along = distance - edge * L;
+            float segment = Math.min(remaining, L - along);
+            float center = along + segment / 2f;
+            float cx, cy, angle;
+            if (edge == 0) {
+                cx = left + center * k;
+                cy = bottom;
+                angle = 0f;
+            } else if (edge == 1) {
+                cx = right;
+                cy = bottom + center * k;
+                angle = 90f;
+            } else if (edge == 2) {
+                cx = right - center * k;
+                cy = top;
+                angle = 0f;
+            } else {
+                cx = left;
+                cy = top - center * k;
+                angle = 90f;
+            }
+            bar(batch, cx, cy, segment * k, 2.2f * k, angle);
+            distance = (distance + segment) % perimeter;
+            remaining -= segment;
+        }
     }
 
     private void disc(SpriteBatch b, Texture t, float cx, float cy, float r) {
@@ -3085,34 +3627,10 @@ public class BattleArena {
         }
     }
 
-    private void flame(SpriteBatch b, float level, float a) {
-        if (phaseThree) {
-            float t = openingMuted ? 0.35f + 0.35f * level : 0.25f + 0.75f * level;
-            b.setColor(MathUtils.lerp(P3_PAL[0][0], P3_PAL[3][0], t),
-                MathUtils.lerp(P3_PAL[0][1], P3_PAL[3][1], t),
-                MathUtils.lerp(P3_PAL[0][2], P3_PAL[3][2], t), MathUtils.clamp(a, 0f, 1f));
-        } else if (openingMuted) {
-            if (phaseTwo) {
-                b.setColor(0.34f + 0.2f * level, 0.055f + 0.14f * level, 0.018f + 0.025f * level,
-                    MathUtils.clamp(a, 0f, 1f));
-            } else {
-                b.setColor(0.28f + 0.2f * level, 0.12f + 0.12f * level, 0.045f + 0.035f * level,
-                    MathUtils.clamp(a, 0f, 1f));
-            }
-        } else if (phaseTwo) {
-            b.setColor(0.42f + 0.58f * level, 0.035f + 0.64f * level, 0.008f + 0.08f * level,
-                MathUtils.clamp(a, 0f, 1f));
-        } else {
-            b.setColor(0.22f + 0.73f * level, 0.07f + 0.58f * level, 0.012f + 0.07f * level,
-                MathUtils.clamp(a, 0f, 1f));
-        }
-    }
-
-    // backdrop (visualiser)
-
-    // visualiser, bago ang scene frame
+    // backdrop glow, bago ang scene frame
     public void drawBackdrop(SpriteBatch batch, Texture pixel, float vx, float vy, float vw, float vh, float alpha) {
         if (alpha <= 0.01f) return;
+        alpha *= 1f - 0.75f * blindF;
         px = pixel;
         normal(batch);
         batch.setColor(0f, 0f, 0f, (0.35f - 0.3f * kickEnv) * secLevel * alpha);
@@ -3123,69 +3641,12 @@ public class BattleArena {
         float heat = seqIdx / (float) (seq.length - 1);
         float wa = (0.035f + 0.11f * pulseV + 0.22f * wash + 0.12f * thumpV + 0.2f * tension) * alpha
             * (1f + 0.35f * heat);
-        if (openingMuted && phaseThree) batch.setColor(0.08f, 0.035f, 0.12f, wa * 0.72f);
-        else if (openingMuted && phaseTwo) batch.setColor(0.24f, 0.045f, 0.012f, wa * 0.72f);
+        if (phaseThree) batch.setColor(0.10f, 0.035f, 0.18f, wa * 0.9f);
+        else if (openingMuted && phaseTwo) batch.setColor(0.08f, 0.035f, 0.12f, wa * 0.72f);
         else if (openingMuted) batch.setColor(0.22f, 0.09f, 0.025f, wa * 0.72f);
-        else if (phaseThree) batch.setColor(0.20f, 0.045f, 0.25f, wa * 0.9f);
-        else if (phaseTwo) batch.setColor(0.36f, 0.025f, 0.008f, wa * 0.9f);
+        else if (phaseTwo) batch.setColor(0.20f, 0.045f, 0.25f, wa * 0.9f);
         else batch.setColor(0.24f, 0.075f, 0.018f, wa * 0.85f);
         batch.draw(pixel, vx - vw, vy - vh, vw * 3f, vh * 3f);
-
-        // spectrum ring sa paligid
-        float cx = wx(L / 2f), cy = wy(L / 2f);
-        int segs = BANDS * 2;
-        float r0 = (250f + 22f * thumpV) * k;
-        for (int i = 0; i < segs; i++) {
-            int band = i < BANDS ? i : segs - 1 - i;
-            float lv = bars[band];
-            float ang = i * (360f / segs) + animT * 9f;
-            float rad = ang * MathUtils.degreesToRadians;
-            float len = (10f + lv * 95f) * k;
-            float mid = r0 + len / 2f;
-            flame(batch, lv, (0.22f + 0.5f * lv) * alpha);
-            bar(batch, cx + MathUtils.cos(rad) * mid, cy + MathUtils.sin(rad) * mid, len, 1.4f + 1.1f * lv, ang);
-            float tip = r0 + len + 4f;
-            dia(batch, cx + MathUtils.cos(rad) * tip, cy + MathUtils.sin(rad) * tip, 3f + 3.5f * lv, 0f);
-        }
-
-        // finale: umiikot na ilaw
-        if (finaleBlend > 0.01f) {
-            int rays = 14;
-            float len = 1100f * k;
-            for (int i = 0; i < rays; i++) {
-                float ang = i * (360f / rays) + animT * 12f;
-                float rad = ang * MathUtils.degreesToRadians;
-                flame(batch, kickEnv, (0.035f + 0.10f * kickEnv + 0.05f * fluxEnv) * finaleBlend * alpha);
-                bar(batch, cx + MathUtils.cos(rad) * len / 2f, cy + MathUtils.sin(rad) * len / 2f,
-                    len, (6f + 22f * kickEnv) * k, ang);
-            }
-        }
-
-        // equalizer sa gilid
-        int n = BANDS;
-        float step = vh / n;
-        for (int i = 0; i < n; i++) {
-            float lv = bars[i];
-            float len = (6f + lv * 110f);
-            flame(batch, lv, (0.18f + 0.45f * lv) * alpha);
-            float ly = vy + i * step + step / 2f - 1f;
-            batch.draw(pixel, vx, ly, len, 2f);
-            batch.draw(pixel, vx + vw - len, ly, len, 2f);
-            dia(batch, vx + len + 4f, ly + 1f, 3f + 3f * lv, 0f);
-            dia(batch, vx + vw - len - 4f, ly + 1f, 3f + 3f * lv, 0f);
-        }
-
-        // skyline sa taas
-        int tops = 48;
-        float tw = vw / tops;
-        for (int i = 0; i < tops; i++) {
-            float t = i / (float) (tops - 1);
-            int band = (int) ((t < 0.5f ? t * 2f : (1f - t) * 2f) * (BANDS - 1));
-            float lv = bars[band];
-            float len = 6f + lv * 90f;
-            flame(batch, lv, (0.14f + 0.35f * lv) * alpha);
-            batch.draw(pixel, vx + i * tw + tw / 2f - 1f, vy + vh - len, 2f, len);
-        }
 
         // shockwave ng kick
         for (int i = 0; i < RN; i++) {
@@ -3206,6 +3667,7 @@ public class BattleArena {
         px = pixel;
         float a = alpha;
         float pr = 1f + 0.16f * kickEnv;          // bullets swell on the kick
+        boolean blind = sonarBlind();
 
         if (state == ST_DEAD) {
             deadT += Math.min(0.05f, Gdx.graphics.getDeltaTime());
@@ -3227,14 +3689,6 @@ public class BattleArena {
                 bar(batch, gx, gcy, ah, 3f, 90f);
                 bar(batch, gx + aw, gcy, ah, 3f, 90f);
             }
-        }
-
-        // equalizer sa sahig ng box
-        for (int i = 0; i < BANDS; i++) {
-            float lv = bars[i];
-            float w = L / BANDS;
-            flame(batch, lv, 0.12f * a);
-            batch.draw(pixel, wx(i * w + w / 2f - 1f), wy(0f), 2f * k, (4f + lv * 46f) * k);
         }
 
         // buto: casing, shaft, core
@@ -3275,82 +3729,56 @@ public class BattleArena {
             float rad = bm.ang * MathUtils.degreesToRadians;
             if (bm.propellerBeam) {
                 boolean warning = bm.age < bm.warn;
-                float fade = warning
-                    ? 0.28f + 0.28f * (0.5f + 0.5f * (float) Math.sin(animT * 18f))
+                float fade = warning ? 0.55f
                     : 1f - MathUtils.clamp((bm.age - bm.warn - bm.on) / 0.2f, 0f, 1f);
-                float bladeLen = PROP_BEAM_LEN * k;
-                for (int blade = 0; blade < 4; blade++) {
-                    float angle = bm.ang + blade * 90f;
-                    float bladeRad = angle * MathUtils.degreesToRadians;
-                    float bx = cx + MathUtils.cos(bladeRad) * bladeLen * 0.5f;
-                    float by = cy + MathUtils.sin(bladeRad) * bladeLen * 0.5f;
-                    if (warning) {
-                        float blink = 0.5f + 0.5f * (float) Math.sin(animT * 18f);
-                        float[] pc = activePalette()[Math.abs(bm.hue) % PAL.length];
-                        batch.setColor(pc[0], pc[1], pc[2], (0.3f + 0.28f * blink) * fade * a);
-                        bar(batch, bx, by, bladeLen, Math.max(2f * k, th * 0.55f), angle);
-                        batch.setColor(pc[0], pc[1], pc[2], (0.5f + 0.3f * blink) * fade * a);
-                        bar(batch, bx, by, bladeLen, 1.8f * k, angle);
-                    } else {
-                        float[] pc = activePalette()[Math.abs(bm.hue) % PAL.length];
-                        batch.setColor(pc[0], pc[1], pc[2], 0.9f * fade * a);
-                        bar(batch, bx, by, bladeLen, th * 2.2f, angle);
-                        batch.setColor(pc[0], pc[1], pc[2], 0.95f * fade * a);
-                        bar(batch, bx, by, bladeLen, th, angle);
-                        batch.setColor(pc[0], pc[1], pc[2], 0.9f * fade * a);
-                        bar(batch, bx, by, bladeLen, th * 0.38f, angle);
-                    }
+                Texture frame;
+                if (warning) {
+                    float progress = MathUtils.clamp(bm.age / Math.max(0.01f, bm.warn), 0f, 0.999f);
+                    frame = spinIgniteTex[(int) (progress * spinIgniteTex.length)];
+                } else {
+                    int frameIdx = (int) ((bm.age - bm.warn) * 24f) % spinLoopTex.length;
+                    frame = spinLoopTex[frameIdx];
                 }
-            } else if (bm.slash && bm.age < bm.warn) {
+                batch.setColor(1f, 1f, 1f, fade * a);
+                drawCenteredSprite(batch, frame, cx, cy, PROP_BEAM_LEN * 2f * k, bm.ang, false);
+            } else if ((bm.slash || !bm.fake) && bm.age < bm.warn + bm.on + 0.2f) {
+                Texture frame;
+                Texture[] warningFrames = phaseTwo ? p2SlashWarningTex : slashWarningTex;
+                Texture[] slashFrames = phaseTwo ? p2SlashTex : slashTex;
+                Texture[] impactFrames = phaseTwo ? p2SlashImpactTex : slashImpactTex;
+                float fade = 1f;
+                if (bm.age < bm.warn) {
+                    float progress = MathUtils.clamp(bm.age / Math.max(0.01f, bm.warn), 0f, 0.999f);
+                    frame = warningFrames[(int) (progress * warningFrames.length)];
+                } else if (bm.age < bm.warn + bm.on) {
+                    float progress = MathUtils.clamp((bm.age - bm.warn) / Math.max(0.01f, bm.on), 0f, 0.999f);
+                    frame = slashFrames[(int) (progress * slashFrames.length)];
+                } else {
+                    float progress = MathUtils.clamp((bm.age - bm.warn - bm.on) / 0.14f, 0f, 0.999f);
+                    frame = impactFrames[(int) (progress * impactFrames.length)];
+                    fade = 1f - progress;
+                }
+                batch.setColor(1f, 1f, 1f, fade * a);
+                float slashWidth = len;
+                float slashHeight = slashWidth * frame.getHeight() / frame.getWidth() * 0.55f;
+                batch.draw(frame, cx - slashWidth / 2f, cy - slashHeight / 2f,
+                    slashWidth / 2f, slashHeight / 2f, slashWidth, slashHeight, 1f, 1f,
+                    bm.ang, 0, 0, frame.getWidth(), frame.getHeight(), false, false);
+            } else if (bm.fake && bm.age < bm.warn) {
                 float t = bm.age / bm.warn;
                 float blink = 0.5f + 0.5f * (float) Math.sin(animT * (10f + 14f * t));
-                float[] pc = activePalette()[Math.abs(bm.hue) % PAL.length];
-                batch.setColor(pc[0], pc[1], pc[2], (0.18f + 0.28f * blink) * a);
-                bar(batch, cx, cy, len, 2.2f * k, bm.ang);
-                batch.setColor(pc[0] * 1.15f, pc[1] * 1.15f, pc[2] * 1.15f, (0.22f + 0.2f * blink) * a);
-                bar(batch, cx, cy, len, 1f * k, bm.ang);
-            } else if (bm.slash && bm.age < bm.warn + bm.on + 0.2f) {
-                float u = MathUtils.clamp((bm.age - bm.warn) / Math.max(0.01f, bm.on), 0f, 1.2f);
-                float fade = 1f - MathUtils.clamp((bm.age - bm.warn - bm.on) / 0.2f, 0f, 1f);
-                float punch = (bm.age - bm.warn < 0.07f ? 1.5f : 1f) * (1f + 0.25f * kickEnv);
-                float[] pc = activePalette()[Math.abs(bm.hue) % PAL.length];
-                batch.setColor(pc[0], pc[1], pc[2], 0.82f * fade * a);
-                bar(batch, cx, cy, len * (0.9f + 0.1f * u), th * 1.7f * punch, bm.ang);
-                batch.setColor(pc[0] * 1.15f, pc[1] * 1.15f, pc[2] * 1.15f, 0.95f * fade * a);
-                bar(batch, cx, cy, len * (0.9f + 0.1f * u), th * 0.55f * punch, bm.ang);
-            } else if (bm.age < bm.warn) {
-                float t = bm.age / bm.warn;
-                float blink = 0.5f + 0.5f * (float) Math.sin(animT * (10f + 14f * t));
-                float aa = 1f;
                 float[] base = activePalette()[Math.abs(bm.hue) % PAL.length];
-                float cr = base[0], cg = base[1], cb = base[2];
-                if (bm.fake) {
-                    float tell = MathUtils.clamp((t - 0.55f) / 0.2f, 0f, 1f);
-                    cr = MathUtils.lerp(cr, 0.55f, tell);
-                    cg = MathUtils.lerp(cg, 0.62f, tell);
-                    cb = MathUtils.lerp(cb, 0.75f, tell);
-                    aa = 1f - MathUtils.clamp((t - 0.8f) / 0.2f, 0f, 1f);
-                }
+                float tell = MathUtils.clamp((t - 0.55f) / 0.2f, 0f, 1f);
+                float cr = MathUtils.lerp(base[0], 0.55f, tell);
+                float cg = MathUtils.lerp(base[1], 0.62f, tell);
+                float cb = MathUtils.lerp(base[2], 0.75f, tell);
+                float aa = 1f - MathUtils.clamp((t - 0.8f) / 0.2f, 0f, 1f);
                 batch.setColor(cr, cg, cb, (0.06f + 0.10f * t) * aa * a);
                 bar(batch, cx, cy, len, th, bm.ang);
                 float nx = -MathUtils.sin(rad), ny = MathUtils.cos(rad);
                 batch.setColor(cr, cg, cb, (0.4f + 0.35f * blink) * aa * a);
                 bar(batch, cx + nx * th / 2f, cy + ny * th / 2f, len, 2f, bm.ang);
                 bar(batch, cx - nx * th / 2f, cy - ny * th / 2f, len, 2f, bm.ang);
-                if (!bm.fake) {                       // real beams: a core that fills in as the shot nears
-                    float[] pc = activePalette()[Math.abs(bm.hue) % PAL.length];
-                    batch.setColor(pc[0], pc[1], pc[2], 0.18f * t * a);
-                    bar(batch, cx, cy, len, th * t, bm.ang);
-                }
-            } else if (!bm.fake && bm.age < bm.warn + bm.on + 0.2f) {
-                float u = MathUtils.clamp((bm.age - bm.warn) / Math.max(0.01f, bm.on), 0f, 1.2f);
-                float fade = 1f - MathUtils.clamp((u - 0.7f) / 0.5f, 0f, 1f);
-                float punch = (bm.age - bm.warn < 0.07f ? 1.5f : 1f) * (1f + 0.25f * kickEnv);
-                float[] pc = activePalette()[Math.abs(bm.hue) % PAL.length];
-                batch.setColor(pc[0], pc[1], pc[2], 0.6f * fade * a);
-                bar(batch, cx, cy, len, th * 1.7f * punch, bm.ang);
-                batch.setColor(pc[0] * 1.15f, pc[1] * 1.15f, pc[2] * 1.15f, 0.95f * fade * a);
-                bar(batch, cx, cy, len, th * 0.6f * punch, bm.ang);
             }
         }
 
@@ -3359,29 +3787,62 @@ public class BattleArena {
             Bomb bo = bombs.get(i);
             if (!bo.active) continue;
             float cx = wx(bo.x), cy = wy(bo.y);
-            float[][] palette = activePalette();
-            float[] bombColor = palette[Math.abs(bo.hue) % PAL.length];
-            float[] sparkColor = palette[3];
+            float size = bo.R * 4.4f * k;
+            Texture[] frames;
+            float progress;
             if (!bo.blown) {
-                float t = bo.age / bo.warn;
-                float blink = 0.5f + 0.5f * (float) Math.sin(animT * (8f + 16f * t));
-                batch.setColor(bombColor[0] * 0.5f, bombColor[1] * 0.5f,
-                    bombColor[2] * 0.5f, (0.08f + 0.2f * t) * a);
-                disc(batch, glowTex, cx, cy, bo.R * k * 1.15f);
-                batch.setColor(sparkColor[0], sparkColor[1], sparkColor[2],
-                    (0.45f + 0.35f * blink) * a);
-                disc(batch, ringTex, cx, cy, bo.R * k);
-                batch.setColor(bombColor[0], bombColor[1], bombColor[2], 0.5f * a);
-                disc(batch, ringTex, cx, cy, bo.R * k * (2.2f - 1.2f * t));
-                batch.setColor(sparkColor[0], sparkColor[1], sparkColor[2], 0.9f * a);
-                for (int q = 0; q < 4; q++) {
-                    float qa = q * MathUtils.PI / 2f + animT * 0.8f;
-                    dia(batch, cx + MathUtils.cos(qa) * bo.R * k, cy + MathUtils.sin(qa) * bo.R * k, 6f, 0f);
-                }
+                frames = bombWarningTex;
+                progress = MathUtils.clamp(bo.age / Math.max(0.001f, bo.warn), 0f, 1f);
             } else {
-                float u = MathUtils.clamp((bo.age - bo.warn) / 0.3f, 0f, 1f);
-                batch.setColor(sparkColor[0], sparkColor[1], sparkColor[2], (1f - u) * a);
-                disc(batch, glowTex, cx, cy, bo.R * k * (1.1f + u * 0.6f));
+                frames = bombExplosionTex;
+                progress = MathUtils.clamp((bo.age - bo.warn) / 0.4f, 0f, 1f);
+                size *= 0.75f + 0.5f * MathUtils.sin(progress * MathUtils.PI);
+            }
+            int frame = Math.min(frames.length - 1, (int) (progress * frames.length));
+            batch.setColor(1f, 1f, 1f, a);
+            batch.draw(frames[frame], cx - size * 0.5f, cy - size * 0.5f, size, size);
+        }
+
+        // blasters: charge line + glow, then the beam
+        for (int i = 0; i < blasters.size(); i++) {
+            Blaster bl = blasters.get(i);
+            float[] col = blastColor(bl.type);
+            float rad = bl.ang * MathUtils.degreesToRadians;
+            float cs = MathUtils.cos(rad), sn = MathUtils.sin(rad);
+            float mx = wx(bl.x + cs * bl.size * BLAST_MOUTH), my = wy(bl.y + sn * bl.size * BLAST_MOUTH);
+            float len = BLAST_BEAM_LEN * k;
+            float bcx = mx + cs * len / 2f, bcy = my + sn * len / 2f;
+            float sk = bl.size / 46f;
+            if (bl.age < BLAST_APPEAR) {
+                float u = bl.age / BLAST_APPEAR;
+                batch.setColor(1f, 1f, 1f, (1f - u) * 0.8f * a);
+                disc(batch, glowTex, wx(bl.x), wy(bl.y), 36f * k * sk * (0.6f + u));
+            }
+            float left = bl.warn - bl.age;
+            if (left > 0f) {
+                float win = Math.min(bl.warn, BLAST_CHARGE_WINDOW);
+                if (left < win) {
+                    float c = 1f - left / win;
+                    boolean locked = !bl.track || left <= BLAST_LOCK;
+                    batch.setColor(col[0], col[1], col[2],
+                        (locked ? 0.22f + 0.5f * c : 0.07f + 0.16f * c) * a);
+                    bar(batch, bcx, bcy, len, locked ? 2.4f : 1.4f, bl.ang);
+                    batch.setColor(col[0], col[1], col[2], (0.25f + 0.7f * c) * a);
+                    disc(batch, glowTex, mx, my, (8f + 22f * c) * k * sk);
+                }
+            } else if (bl.age < bl.warn + bl.on + 0.2f) {
+                float env = blastEnv(bl);
+                float w = bl.width * k * env;
+                batch.setColor(col[0], col[1], col[2], 0.38f * a);
+                bar(batch, bcx, bcy, len, w * 1.9f, bl.ang);
+                batch.setColor(MathUtils.lerp(col[0], 1f, 0.5f),
+                    MathUtils.lerp(col[1], 1f, 0.5f),
+                    MathUtils.lerp(col[2], 1f, 0.5f), 0.78f * a);
+                bar(batch, bcx, bcy, len, w * 1.2f, bl.ang);
+                batch.setColor(1f, 1f, 1f, 0.97f * a);
+                bar(batch, bcx, bcy, len, w * 0.62f, bl.ang);
+                batch.setColor(col[0], col[1], col[2], 0.6f * env * a);
+                disc(batch, glowTex, mx, my, (14f + bl.width * env * 0.9f) * k);
             }
         }
 
@@ -3390,6 +3851,7 @@ public class BattleArena {
             Bullet b = bullets.get(i);
             if (!b.active) continue;
             float cx = wx(b.x), cy = wy(b.y), r = b.r * k * pr;
+            float bulletA = a * (blind ? blindVis(b) : 1f);
             boolean waiting = b.aimed && !b.fired;
             boolean held = b.holdAt >= 0f && b.age >= b.holdAt && b.age < b.holdAt + b.holdDur;
             if (waiting) {
@@ -3397,19 +3859,20 @@ public class BattleArena {
                 float tx = wx(hx), ty = wy(hy);
                 float ang = (float) Math.atan2(ty - cy, tx - cx) * MathUtils.radiansToDegrees;
                 float len = (float) Math.sqrt((tx - cx) * (tx - cx) + (ty - cy) * (ty - cy));
-                tint(batch, b.hue, (0.10f + 0.28f * t) * (0.6f + 0.4f * (float) Math.sin(animT * 22f)) * a);
+                tint(batch, b.hue, (0.10f + 0.28f * t)
+                    * (0.6f + 0.4f * (float) Math.sin(animT * 22f)) * bulletA);
                 bar(batch, (cx + tx) / 2f, (cy + ty) / 2f, len, 1.5f, ang);
-                tint(batch, b.hue, 0.55f * a);
+                tint(batch, b.hue, 0.55f * bulletA);
                 disc(batch, ringTex, cx, cy, r * (3.2f - 2f * t));
             }
-            tint(batch, 1, (waiting ? 0.10f : 0.22f + 0.12f * kickEnv) * a);
+            tint(batch, 1, (waiting ? 0.10f : 0.22f + 0.12f * kickEnv) * bulletA);
             disc(batch, glowTex, cx, cy, r * 2.6f);
             float sp = (float) Math.sqrt(b.vx * b.vx + b.vy * b.vy);
             if (!waiting && !held && freeze <= 0f && sp > 40f) {
                 float ang = (float) Math.atan2(b.vy, b.vx) * MathUtils.radiansToDegrees;
                 float tl = Math.min(46f, sp * 0.12f) * k;
                 float cs = MathUtils.cosDeg(ang), sn = MathUtils.sinDeg(ang);
-                tint(batch, b.hue, 0.30f * a);
+                tint(batch, b.hue, 0.30f * bulletA);
                 bar(batch, cx - cs * tl / 2f, cy - sn * tl / 2f, tl, 1.6f, ang);
             }
         }
@@ -3437,6 +3900,16 @@ public class BattleArena {
             disc(batch, ringTex, wx(hx), wy(hy), (46f - 36f * ph) * k);
         }
 
+        if (blindF > 0.02f) {
+            batch.setColor(0.5f, 0.8f, 1f, 0.22f * blindF * a);
+            disc(batch, glowTex, wx(hx), wy(hy), BLIND_LIGHT * 1.15f * k);
+            if (sonarT >= 0f) {
+                float u = sonarT / SONAR_LEN;
+                batch.setColor(0.6f, 0.9f, 1f, (1f - u) * 0.85f * blindF * a);
+                disc(batch, ringTex, wx(hx), wy(hy), sonarRadius() * k);
+            }
+        }
+
         // normal pass
         normal(batch);
 
@@ -3444,31 +3917,69 @@ public class BattleArena {
             Bullet b = bullets.get(i);
             if (!b.active) continue;
             float cx = wx(b.x), cy = wy(b.y), r = b.r * k * pr;
+            float bulletA = a * (blind ? blindVis(b) : 1f);
             boolean waiting = b.aimed && !b.fired;
             boolean held = b.holdAt >= 0f && b.age >= b.holdAt && b.age < b.holdAt + b.holdDur;
             if (held || freeze > 0f) {
                 cx += (float) Math.sin(animT * 90f + i) * 1.2f * k;
-                batch.setColor(0.70f, 0.68f, 0.76f, a);
-            } else {
-                tint(batch, b.hue, (waiting ? 0.55f : 1f) * a);
             }
             float ds = r * (waiting ? 1f : 1.55f);
+            int flameFrame = (int) (animT * 20f) % 6;
             if (b.aimed) {
-                drawOutlinedSprite(batch, throwAxeTex, throwAxeOutlineTex, cx, cy,
-                    ds * 2f, b.age * 720f, a, b.hue, false);
+                float flameAngle = waiting
+                    ? MathUtils.atan2(hy - b.y, hx - b.x) * MathUtils.radiansToDegrees
+                    : MathUtils.atan2(b.vy, b.vx) * MathUtils.radiansToDegrees;
+                batch.setColor(1f, 1f, 1f, (waiting ? 0.55f : 1f) * bulletA);
+                drawCenteredSprite(batch, trackingFlameBallTex[flameFrame], cx, cy,
+                    ds * 2f, flameAngle, false);
             } else {
-                // orb body: phase color
-                float[] oc = activePalette()[Math.abs(b.hue) % PAL.length];
-                float oa = (waiting ? 0.55f : 1f) * a;
-                batch.setColor(oc[0], oc[1], oc[2], oa);
-                dia(batch, cx, cy, ds, 0f);
-                // inner dark ring
-                batch.setColor(oc[0] * 0.35f, oc[1] * 0.35f, oc[2] * 0.35f, oa * 0.9f);
-                dia(batch, cx, cy, ds - 2.6f, 0f);
-                // center highlight: bright phase accent
-                float[] hi = activePalette()[Math.min(4, Math.abs(b.hue) + 2) % PAL.length];
-                batch.setColor(hi[0], hi[1], hi[2], oa * 0.85f);
-                dia(batch, cx, cy, ds * 0.26f, 0f);
+                float oa = (waiting ? 0.55f : 1f) * bulletA;
+                float flameAngle = 0f;
+                boolean flipY = Math.abs(b.vx) < 0.001f && b.vy > 0f;
+                if (Math.abs(b.vx) >= 0.001f) {
+                    flameAngle = MathUtils.atan2(b.vy, b.vx) * MathUtils.radiansToDegrees + 90f;
+                }
+                batch.setColor(1f, 1f, 1f, oa);
+                drawCenteredSprite(batch, staticFlameBallTex[flameFrame], cx, cy,
+                    ds * 2f, flameAngle, flipY);
+            }
+        }
+
+        for (AxeSwipe swipe : axeSwipes) {
+            if (swipe.age < 0f) continue;
+            float px2 = wx(axePivotX(swipe)), py2 = wy(axePivotY(swipe));
+            if (swipe.age < swipe.warn) {
+                float warningProgress = swipe.age / Math.max(0.001f, swipe.warn);
+                drawFrameAnimation(batch, axeWarningTex, warningProgress,
+                    px2, py2, 430f * k, swipe.ang, a);
+                continue;
+            }
+
+            float swingAge = swipe.age - swipe.warn;
+            float cx = px2, cy = py2;
+            if (swingAge < AXE_APPEAR_TIME) {
+                drawFrameAnimation(batch, axeAppearTex, swingAge / AXE_APPEAR_TIME,
+                    cx, cy, 430f * k, swipe.ang, a);
+            } else if (swingAge < AXE_APPEAR_TIME + AXE_SWING_TIME) {
+                float swingTime = swingAge - AXE_APPEAR_TIME;
+                float swingProgress = swingTime / AXE_SWING_TIME;
+                if (swingTime < AXE_WINDUP_TIME) {
+                    float windupProgress = swingTime / AXE_WINDUP_TIME;
+                    drawFrameAnimation(batch, axeWindupTex, windupProgress,
+                        cx, cy, 430f * k, swipe.ang, 0.30f * a);
+                }
+                drawFrameAnimation(batch, axeSwingTex, swingProgress,
+                    cx, cy, 430f * k, swipe.ang, a);
+            } else if (swingAge < AXE_APPEAR_TIME + AXE_SWING_TIME + AXE_IMPACT_TIME) {
+                float impactProgress =
+                    (swingAge - AXE_APPEAR_TIME - AXE_SWING_TIME) / AXE_IMPACT_TIME;
+                drawFrameAnimation(batch, axeImpactTex, impactProgress,
+                    cx, cy, 430f * k, swipe.ang, a);
+            } else {
+                float disappearProgress = (swingAge - AXE_APPEAR_TIME
+                    - AXE_SWING_TIME - AXE_IMPACT_TIME) / AXE_DISAPPEAR_TIME;
+                drawFrameAnimation(batch, axeDisappearTex, disappearProgress,
+                    cx, cy, 430f * k, swipe.ang, a);
             }
         }
 
@@ -3479,6 +3990,68 @@ public class BattleArena {
             batch.setColor(0.8f, 0.95f, 0.86f, a);
             batch.draw(pixel, cx - 2.5f * k, cy - 7f * k, 5f * k, 14f * k);
             batch.draw(pixel, cx - 7f * k, cy - 2.5f * k, 14f * k, 5f * k);
+        }
+
+        // blaster skulls
+        for (int i = 0; i < blasters.size(); i++) {
+            Blaster bl = blasters.get(i);
+            float u = MathUtils.clamp(bl.age / BLAST_APPEAR, 0f, 1f);
+            float e = 1f - (1f - u) * (1f - u) * (1f - u);
+            float gone = bl.age > bl.warn + bl.on
+                ? MathUtils.clamp((bl.age - bl.warn - bl.on) / BLAST_LEAVE, 0f, 1f) : 0f;
+            float rad = bl.ang * MathUtils.degreesToRadians;
+            float cs = MathUtils.cos(rad), sn = MathUtils.sin(rad);
+            float recoil = bl.fired
+                ? (1f - MathUtils.clamp((bl.age - bl.warn) / 0.18f, 0f, 1f)) * 9f + gone * 70f : 0f;
+            float cx = wx(bl.x) - cs * recoil * k, cy = wy(bl.y) - sn * recoil * k;
+            float drawAng = bl.ang + (1f - e) * 80f;
+            if (phaseThree) {
+                int animState;
+                int frame;
+                if (bl.age >= bl.warn && bl.age < bl.warn + bl.on) {
+                    animState = 3;
+                    float fireDuration = Math.max(0.001f, Math.min(bl.on, 0.5f));
+                    frame = Math.min(5, (int) ((bl.age - bl.warn) / fireDuration * 6f));
+                } else if (bl.age >= bl.warn + bl.on) {
+                    animState = 0;
+                    frame = (int) (bl.age * 8f) % 6;
+                } else if (bl.age >= bl.warn - BLAST_LOCK) {
+                    animState = 2;
+                    float readyDuration = Math.max(0.001f, Math.min(bl.warn, BLAST_LOCK));
+                    frame = Math.min(5,
+                        (int) ((bl.age - (bl.warn - readyDuration)) / readyDuration * 6f));
+                } else if (bl.age >= bl.warn - BLAST_CHARGE_WINDOW) {
+                    animState = 1;
+                    float chargeDuration = Math.max(0.001f,
+                        Math.min(bl.warn, BLAST_CHARGE_WINDOW) - Math.min(bl.warn, BLAST_LOCK));
+                    frame = Math.min(5, (int) ((bl.age - (bl.warn - Math.min(bl.warn,
+                        BLAST_CHARGE_WINDOW))) / chargeDuration * 6f));
+                } else {
+                    animState = 0;
+                    frame = (int) (bl.age * 8f) % 6;
+                }
+                Texture t = phaseThreeBlasterTex[animState][frame];
+                float w = bl.size * 2.2f * k * (0.35f + 0.65f * e);
+                float h = w * 1.5f;
+                float mouthX = wx(bl.x + MathUtils.cosDeg(drawAng) * bl.size * BLAST_MOUTH);
+                float mouthY = wy(bl.y + MathUtils.sinDeg(drawAng) * bl.size * BLAST_MOUTH);
+                float originX = w * 0.5f;
+                float originY = h * (306f / t.getHeight());
+                batch.setColor(1f, 1f, 1f, e * (1f - gone) * a);
+                batch.draw(t, mouthX - originX, mouthY - originY, originX, originY, w, h,
+                    1f, 1f, drawAng + 90f, 0, 0, t.getWidth(), t.getHeight(), false, false);
+                continue;
+            }
+            boolean open = bl.age >= bl.warn - 0.3f && bl.age < bl.warn + bl.on + 0.12f;
+            Texture t = blasterTex[open ? 1 : 0];
+            float w = bl.size * k * (0.35f + 0.65f * e);
+            float h = w * t.getHeight() / t.getWidth();
+            batch.setColor(bl.type == 1 ? 0.78f : 1f,
+                bl.type == 1 ? 0.90f : bl.type == 2 ? 0.85f : 1f,
+                bl.type == 2 ? 0.70f : 1f, e * (1f - gone) * a);
+            boolean flip = MathUtils.cosDeg(drawAng) < 0f;
+            batch.draw(t, cx - w / 2f, cy - h / 2f, w / 2f, h / 2f, w, h, 1f, 1f, drawAng,
+                0, 0, t.getWidth(), t.getHeight(), false, flip);
         }
 
         // heart
@@ -3513,6 +4086,11 @@ public class BattleArena {
                 disc(batch, orbTex, hcx, hcy, HIT_R * k);
             }
         }
+        if (shield > 0) {
+            batch.setColor(0.7f, 0.9f, 1f, 0.7f * a);
+            disc(batch, ringTex, wx(hx), wy(hy), 11f * k);
+        }
+        drawArenaEdgeTrail(batch, a);
         batch.setColor(1f, 1f, 1f, 1f);
     }
 }

@@ -114,22 +114,17 @@ The scene script is [assets/Dialogue/scene1.txt](./assets/Dialogue/scene1.txt). 
 Phase 1 follows five beat-synced dodge sequences. `IGNITION` introduces falling attacks, aimed shots, and sweeping beams. `LATTICE` adds beam patterns and spinning crosses. `STANDSTILL` mixes timed blasts with a brief pause before the attacks resume. `COLLAPSE` fills the arena with imploding rings, weaving shots, and spinning attacks. `INFERNO`
  brings the patterns together at higher speed, with little room to rest. Three Attack/Defend/Reason menus appear between sequences.
 
-## Phase 2 (`DILIM`)
+## Phase 2 (`SIGAW`)
 
- Phase 2 (!battle dilim, Austine Phase 2.mp3, 183.58 BPM): 120 HP / 5 hearts boss, beatable in ~4 ATTACK or 3 REASON picks. Four dodge sequences — DESCENT, THRALL, VORTEX, COLLAPSE — land exactly on the song’s section boundaries, separated by synced menus. Finale (from 1:43): the arena box itself spins and teleports around the screen while projectiles/heart stay unrotated for readability; red screen-edge burn, shake/zoom/ring on kicks, cold palette (bone, magenta, lilac, violet), and monochrome impact frames at key moments.
+Phase 2 uses `Austine Phase 3.mp3` (99.75 BPM, about 175 seconds) and has five sequences — MAYDAY, RUPTURE, STATIC, SIGNAL, and SIGAW — with menus between them. Its signature effects are timed signal-break glitches, a MAYDAY broadcast intro, a bullet-free scrolling-wall corridor, and a wall squeeze that moves with the track.
 
+## Phase 3 (`HATOL`)
 
-## Phase 3 (`SIGAW`)
-
-Phase 3 (SIGAW, Austine Phase 3.mp3, 99.75 BPM, 175s long): five sequences — MAYDAY, RUPTURE, STATIC, SIGNAL, SIGAW — charted with menus in between. Signature effects: 9 timed “signal break” glitches (mono static + heart zoom), a cinematic MAYDAY broadcast intro (0:10–0:20), a bullet-free “bone lane” corridor segment at 1:36 (~26 scrolling walls with a shifting gap), and a 5-cycle “wall squeeze” (0:78–1:43) where the arena breathes inward/outward. Dead-channel steel palette; loudest music of the three phases.
-
+Phase 3 uses `Austine Phase 4.mp3` (169.35 BPM, about 135 seconds) and has two sequences, HATOL and PARUSA. It retains the fake-death and blaster set pieces from the former Phase 4. The former DILIM battle is no longer part of the fight.
 
 ## Main menu
 
-
-Phase 3 (SIGAW, Austine Phase 3.mp3, 99.75 BPM, 175s long): five sequences — MAYDAY, RUPTURE, STATIC, SIGNAL, SIGAW — charted with menus in between. Signature effects: 9 timed “signal break” glitches (mono static + heart zoom), a cinematic MAPhase 2 (!battle dilim, Austine Phase 2.mp3, 183.58 BPM): 120 HP / 5 hearts boss, beatable in ~4 ATTACK or 3 REASON picks. Four dodge sequences — DESCENT, THRALL, VORTEX, COLLAPSE — land exactly on the song’s section boundaries, separated by synced menus. Finale (from 1:43): the arena box itself spins and teleports around the screen while projectiles/heart stay unrotated for readability; red screen-edge burn, shake/zoom/ring on kicks, cold palette (bone, magenta, lilac, violet), and monochrome impact frames at key moments
-YDAY broadcast intro (0:10–0:20), a bullet-free “bone lane” corridor segment at 1:36 (~26 scrolling walls with a shifting gap), and a 5-cycle “wall squeeze” (0:78–1:43) where the arena breathes inward/outward. Dead-channel steel palette; loudest music of the three phases.
-
 - Use W/S or the mouse to select a menu item; Enter, Space, or click to activate it.
 - Click a rotating tarot card to open its reading; use A/D or the arrow keys to browse cards. Press Esc, click X, or click outside the reading to close it.
-- New Game opens the dialogue demo with a fade; Continue is disabled until a save system is added.
+- New Game and Continue open three save slots. Slots track chapter and play time; Continue resumes at the saved chapter checkpoint. Deleting or overwriting a slot requires confirmation.
+- Settings include balanced, curved music/SFX volume controls, text speed, fullscreen, and battle controls.

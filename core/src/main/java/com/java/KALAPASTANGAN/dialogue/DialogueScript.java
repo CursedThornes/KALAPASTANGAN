@@ -19,7 +19,7 @@ public class DialogueScript {
         SHAKE, FLASH, EXPR, BATTLE, CHAPTER, END
     }
     private static final Set<String> BATTLE_PATTERNS = new HashSet<String>(
-        Arrays.asList("default", "yabag", "anino", "sweep", "fan", "liyab", "dilim", "sigaw"));
+        Arrays.asList("default", "yabag", "anino", "sweep", "fan", "liyab", "dilim", "sigaw", "hatol"));
 
     public static class Choice {
         public final String text;

@@ -1,8 +1,9 @@
 package com.java.KALAPASTANGAN.ui;
-import com.java.KALAPASTANGAN.GameScreen;
 import com.java.KALAPASTANGAN.battle.BeatViz;
 import com.java.KALAPASTANGAN.battle.AustineBossBattle;
+import com.java.KALAPASTANGAN.battle.LunaBossBattle;
 import com.java.KALAPASTANGAN.GameSettings;
+import com.java.KALAPASTANGAN.GameSaveSlots;
 import com.java.KALAPASTANGAN.Main;
 
 import java.io.FileNotFoundException;
@@ -48,6 +49,9 @@ public class MenuScreen extends ScreenAdapter {
     };
     private static final String[] ROMAN = {
         "XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"
+    };
+    private static final String[] SAVE_SLOT_LABELS = {
+        "SAVE SLOT 1", "SAVE SLOT 2", "SAVE SLOT 3"
     };
 
     private static final String CARD_DIR = "Images/Cards/Tarot/";
@@ -150,6 +154,10 @@ public class MenuScreen extends ScreenAdapter {
         public boolean keyDown(int k) {
             if (!introHandedOff) { intro.skip(); return true; }
             if (chosen >= 0) return true;
+            if (saveSlotsOpen) {
+                handleSaveSlotKey(k);
+                return true;
+            }
             if (exitConfirmation) {
                 if (k == Input.Keys.ESCAPE || k == Input.Keys.BACKSPACE) {
                     exitConfirmation = false;
@@ -184,6 +192,10 @@ public class MenuScreen extends ScreenAdapter {
             if (!introHandedOff) { intro.skip(); return true; }
             if (chosen >= 0) return true;
             toWorld(sx, sy);
+            if (saveSlotsOpen) {
+                handleSaveSlotClick(mouse.x, mouse.y);
+                return true;
+            }
             if (exitConfirmation) {
                 if (button == Input.Buttons.LEFT) {
                     int selection = exitButtonAt(mouse.x, mouse.y);
@@ -239,7 +251,7 @@ public class MenuScreen extends ScreenAdapter {
     private float visX = 0f, visY = 0f, visW = Main.WORLD_WIDTH, visH = Main.WORLD_HEIGHT;
     private float titleW, titleH, titleCy, fanCy;
     private boolean layoutDirty = true;
-    private float time, grainU, grainV, labelA, noSaveT, clickFlash, parX, parY;
+    private float time, grainU, grainV, labelA, clickFlash, parX, parY;
     private float beatShakeX, beatShakeY, beatZoom = 1f;
     private float lastSnowPunch;
     private float dropT, dropSlow, dropCooldown, goPunch, sigilRot;
@@ -251,7 +263,17 @@ public class MenuScreen extends ScreenAdapter {
     private int lastMx = -1, lastMy = -1, lastFocus = -1;
     private float hoverTimer = 0f;
     private int hoverTarget = -1;
-    private boolean hasSave = false; // set to true once you have a save system
+    private boolean hasSave;
+    private boolean saveSlotsOpen;
+    private boolean saveSlotsForNewGame;
+    private int selectedSaveSlot;
+    private int saveConfirmation;
+    private String saveConfirmationPrompt = "";
+    private int activeSaveSlot = -1;
+    private final GameSaveSlots.Slot[] displayedSlots =
+        new GameSaveSlots.Slot[GameSaveSlots.SLOT_COUNT];
+    private final String[] displayedChapterLabels = new String[GameSaveSlots.SLOT_COUNT];
+    private final String[] displayedPlayTimes = new String[GameSaveSlots.SLOT_COUNT];
     private int focus = -1;          // the card that is popped out, or -1
     private boolean keyboardFocus;
     private int chosen = -1;
@@ -264,6 +286,7 @@ public class MenuScreen extends ScreenAdapter {
     public MenuScreen(Main game) {
         this.game = game;
         GameSettings.load();
+        refreshSaveSlots();
         snowBackground = loadSnowBackground();
         menuMusic = Gdx.audio.newMusic(Gdx.files.internal("Audio/Music/MenuOST.mp3"));
         beatViz = BeatViz.load(BEAT_VIZ_PATH);
@@ -379,7 +402,7 @@ public class MenuScreen extends ScreenAdapter {
     }
 
     private void play(Sound sound, float volume, float pitch) {
-        if (sound != null) sound.play(volume * GameSettings.sfx, pitch, 0f);
+        if (sound != null) sound.play(volume * GameSettings.sfxVolume(), pitch, 0f);
     }
 
     private Art loadArt(String path) {
@@ -554,6 +577,7 @@ public class MenuScreen extends ScreenAdapter {
         int best = -1;
         float bestDist = Float.MAX_VALUE;
         for (int i = 0; i < n; i++) {
+            if (i == CONTINUE && !hasSave) continue;
             if (!hitCard(i)) continue;
             float dx = mouse.x - geo[0], dy = mouse.y - geo[1];
             float dist = dx * dx + dy * dy;
@@ -587,9 +611,6 @@ public class MenuScreen extends ScreenAdapter {
             } else {
                 alpha = 1f - t;
             }
-        }
-        if (i == CONTINUE && !hasSave && noSaveT > 0f) {
-            cx += (float) Math.sin(time * 70f) * 7f * Math.min(1f, noSaveT * 3f);
         }
         float band = beatViz.band((i * 5 + 2) % BeatViz.BANDS);
         float cardShake = beatViz.punch * (4f + band * 9f) + beatViz.energy * band * 3f;
@@ -661,8 +682,152 @@ public class MenuScreen extends ScreenAdapter {
 
     // logic
 
+    private void openSaveSlots(boolean forNewGame) {
+        saveSlotsOpen = true;
+        saveSlotsForNewGame = forNewGame;
+        clearSaveConfirmation();
+        refreshSaveSlots();
+        selectedSaveSlot = 0;
+        if (!forNewGame) {
+            for (int i = 0; i < GameSaveSlots.SLOT_COUNT; i++) {
+                if (displayedSlots[i].exists) {
+                    selectedSaveSlot = i;
+                    break;
+                }
+            }
+        }
+    }
+
+    private void handleSaveSlotKey(int key) {
+        if (saveConfirmation != 0) {
+            if (key == Input.Keys.Y || key == Input.Keys.ENTER) confirmSaveAction();
+            else if (key == Input.Keys.N || key == Input.Keys.ESCAPE) clearSaveConfirmation();
+            return;
+        }
+        if (key == Input.Keys.ESCAPE || key == Input.Keys.BACKSPACE) {
+            saveSlotsOpen = false;
+        } else if (key == Input.Keys.LEFT || key == Input.Keys.A) {
+            selectedSaveSlot = (selectedSaveSlot + GameSaveSlots.SLOT_COUNT - 1)
+                % GameSaveSlots.SLOT_COUNT;
+        } else if (key == Input.Keys.RIGHT || key == Input.Keys.D) {
+            selectedSaveSlot = (selectedSaveSlot + 1) % GameSaveSlots.SLOT_COUNT;
+        } else if (key == Input.Keys.FORWARD_DEL) {
+            if (displayedSlots[selectedSaveSlot].exists) requestSaveConfirmation(2);
+        } else if (key == Input.Keys.ENTER || key == Input.Keys.SPACE) {
+            activateSaveSlot();
+        }
+    }
+
+    private void handleSaveSlotClick(float x, float y) {
+        if (saveConfirmation != 0) {
+            float cx = visX + visW / 2f, cy = visY + visH / 2f;
+            if (contains(x, y, cx - 205f, cy - 74f, 190f, 52f)) confirmSaveAction();
+            else if (contains(x, y, cx + 15f, cy - 74f, 190f, 52f)) clearSaveConfirmation();
+            return;
+        }
+
+        float panelX = savePanelX(), panelY = savePanelY();
+        float panelW = savePanelW(), panelH = savePanelH();
+        if (contains(x, y, panelX + panelW - 48f, panelY + panelH - 46f, 34f, 34f)) {
+            saveSlotsOpen = false;
+            return;
+        }
+        for (int i = 0; i < GameSaveSlots.SLOT_COUNT; i++) {
+            float sx = saveSlotX(i), sy = saveSlotY(), sw = saveSlotW(), sh = saveSlotH();
+            if (!contains(x, y, sx, sy, sw, sh)) continue;
+            selectedSaveSlot = i;
+            GameSaveSlots.Slot slot = displayedSlots[i];
+            float mainW = Math.min(210f, sw - 28f);
+            float mainX = sx + (sw - mainW) / 2f;
+            if (slot.exists && contains(x, y, sx + sw - 40f, sy + sh - 40f, 28f, 28f)) {
+                requestSaveConfirmation(2);
+            } else if (contains(x, y, mainX, sy + 14f, mainW, 42f)) {
+                activateSaveSlot();
+            }
+            return;
+        }
+    }
+
+    private void activateSaveSlot() {
+        GameSaveSlots.Slot slot = displayedSlots[selectedSaveSlot];
+        if (saveSlotsForNewGame) {
+            if (slot.exists) requestSaveConfirmation(1);
+            else beginNewGame();
+        } else if (slot.exists) {
+            activeSaveSlot = selectedSaveSlot;
+            saveSlotsOpen = false;
+            startChoice(CONTINUE);
+        }
+    }
+
+    private void confirmSaveAction() {
+        if (saveConfirmation == 1) {
+            GameSaveSlots.delete(selectedSaveSlot);
+            beginNewGame();
+        } else if (saveConfirmation == 2) {
+            GameSaveSlots.delete(selectedSaveSlot);
+            refreshSaveSlots();
+            clearSaveConfirmation();
+        }
+    }
+
+    private void beginNewGame() {
+        GameSaveSlots.createNew(selectedSaveSlot);
+        refreshSaveSlots();
+        activeSaveSlot = selectedSaveSlot;
+        saveSlotsOpen = false;
+        clearSaveConfirmation();
+        startChoice(NEW_GAME);
+    }
+
+    private void refreshSaveSlots() {
+        hasSave = false;
+        for (int i = 0; i < GameSaveSlots.SLOT_COUNT; i++) {
+            GameSaveSlots.Slot slot = GameSaveSlots.load(i);
+            displayedSlots[i] = slot;
+            displayedChapterLabels[i] = slot.exists
+                ? slot.chapter.toUpperCase(java.util.Locale.ROOT) : "";
+            displayedPlayTimes[i] = slot.exists
+                ? GameSaveSlots.formatPlayTime(slot.playSeconds) : "";
+            hasSave |= slot.exists;
+        }
+    }
+
+    private void requestSaveConfirmation(int type) {
+        saveConfirmation = type;
+        saveConfirmationPrompt = (type == 1 ? "OVERWRITE" : "DELETE")
+            + " SAVE SLOT " + (selectedSaveSlot + 1) + "?";
+    }
+
+    private void clearSaveConfirmation() {
+        saveConfirmation = 0;
+        saveConfirmationPrompt = "";
+    }
+
+    private float savePanelW() { return Math.min(visW * 0.9f, 1020f); }
+    private float savePanelH() { return Math.min(visH * 0.72f, 450f); }
+    private float savePanelX() { return visX + (visW - savePanelW()) / 2f; }
+    private float savePanelY() { return visY + (visH - savePanelH()) / 2f; }
+    private float saveSlotW() { return (savePanelW() - 72f) / GameSaveSlots.SLOT_COUNT; }
+    private float saveSlotH() { return savePanelH() - 170f; }
+    private float saveSlotX(int index) {
+        return savePanelX() + 18f + index * (saveSlotW() + 18f);
+    }
+    private float saveSlotY() { return savePanelY() + 62f; }
+
+    private static boolean contains(float x, float y, float rx, float ry, float rw, float rh) {
+        return x >= rx && x <= rx + rw && y >= ry && y <= ry + rh;
+    }
+
     private void moveFocus(int dir) {
-        focus = focus < 0 ? 1 : (focus + dir + OPTIONS.length) % OPTIONS.length;
+        int next = focus < 0 ? 1 : focus;
+        for (int checked = 0; checked < OPTIONS.length; checked++) {
+            next = (next + dir + OPTIONS.length) % OPTIONS.length;
+            if (next != CONTINUE || hasSave) {
+                focus = next;
+                break;
+            }
+        }
         keyboardFocus = true;
     }
 
@@ -672,20 +837,20 @@ public class MenuScreen extends ScreenAdapter {
     }
 
     private void activate(int i) {
+        if (i == CONTINUE && !hasSave) return;
         clickFlash = 1f;
         play(clickSfx, 0.6f, 1f);
         if (i == EXIT) {
             exitSelection = 1;
             exitConfirmation = true;
         } else if (i == CONTINUE) {
-            if (!hasSave) noSaveT = 1.2f;
-            else startChoice(i);
+            if (hasSave) openSaveSlots(false);
         } else if (i == SETTINGS) {
             openWindow(i, CardReading.SETTINGS);
         } else if (i == CREDITS) {
             openWindow(i, CardReading.CREDITS);
         } else {
-            startChoice(i);
+            openSaveSlots(true);
         }
     }
 
@@ -722,9 +887,20 @@ public class MenuScreen extends ScreenAdapter {
 
     private void finishChoice() {
         choiceFinished = true;
-        if (chosen == CONTINUE) game.transitionTo(new GameScreen(game));
-        else if (chosen == NEW_GAME) game.transitionTo(new AustineBossBattle(game));
-        else if (chosen == EXIT) Gdx.app.exit();
+        if (chosen == CONTINUE) {
+            GameSaveSlots.Slot slot = GameSaveSlots.load(activeSaveSlot);
+            if (slot.chapter.equals("LUNA")) {
+                game.transitionTo(new CutscenePlaceholderScreen(game,
+                    new LunaBossBattle(game,
+                        () -> game.transitionTo(new MenuScreen(game)), activeSaveSlot, slot.playSeconds)));
+            } else {
+                game.transitionTo(new CutscenePlaceholderScreen(game,
+                    new AustineBossBattle(game, activeSaveSlot, slot.chapter, slot.playSeconds)));
+            }
+        } else if (chosen == NEW_GAME) {
+            game.transitionTo(new CutscenePlaceholderScreen(game,
+                new AustineBossBattle(game, activeSaveSlot, "FOOL", 0f)));
+        } else if (chosen == EXIT) Gdx.app.exit();
     }
 
     // screen
@@ -752,7 +928,6 @@ public class MenuScreen extends ScreenAdapter {
         time += delta;
         grainU += delta * 0.015f;
         grainV += delta * 0.01f;
-        noSaveT = Math.max(0f, noSaveT - delta);
         clickFlash = Math.max(0f, clickFlash - delta * 3f);
         updateVisibleArea();
         if (layoutDirty) {
@@ -779,7 +954,7 @@ public class MenuScreen extends ScreenAdapter {
         parX += (targetParX - parX) * parallaxSpeed;
         parY += (targetParY - parY) * parallaxSpeed;
 
-        menuMusic.setVolume(GameSettings.music * 0.9f);
+        menuMusic.setVolume(GameSettings.musicVolume() * 0.9f);
         beatViz.update(delta, menuMusic.getPosition(), menuMusic.isPlaying());
         updateGothic(delta);
         snowBackground.update();
@@ -797,7 +972,7 @@ public class MenuScreen extends ScreenAdapter {
             }
         }
 
-        boolean idle = chosen < 0 && !reading.isActive() && !exitConfirmation;
+        boolean idle = chosen < 0 && !reading.isActive() && !exitConfirmation && !saveSlotsOpen;
         if (idle) {
             if (moved && pointerAvailable) keyboardFocus = false;
             if (!keyboardFocus) {
@@ -943,6 +1118,7 @@ public class MenuScreen extends ScreenAdapter {
             b.setColor(1f, 1f, 1f, introFlash);
             b.draw(pixel, visX, visY, visW, visH);
         }
+        if (saveSlotsOpen) drawSaveSlots(b);
         if (exitConfirmation) drawExitConfirmation(b);
         b.setColor(Color.WHITE);
         b.end();
@@ -1014,9 +1190,107 @@ public class MenuScreen extends ScreenAdapter {
             batch.draw(pixelRegion, buttonX, buttonY, 190f, 52f);
             rectLines(batch, buttonX, buttonY, 190f, 52f, 1.5f, i == exitSelection ? 0.9f : 0.35f);
             smallFont.setColor(Color.WHITE);
-            smallFont.draw(batch, labels[i], buttonX, buttonY + 32f, 190f, Align.center, false);
+            String label = i == 0
+                ? (saveConfirmation == 1 ? "OVERWRITE" : "DELETE") : "CANCEL";
+            smallFont.draw(batch, label, buttonX, buttonY + 32f, 190f, Align.center, false);
         }
         batch.setColor(Color.WHITE);
+    }
+
+    private void drawSaveSlots(SpriteBatch batch) {
+        batch.setColor(0f, 0f, 0f, 0.82f);
+        batch.draw(pixelRegion, visX, visY, visW, visH);
+        float x = savePanelX(), y = savePanelY(), w = savePanelW(), h = savePanelH();
+        batch.setColor(0.015f, 0.015f, 0.02f, 0.97f);
+        batch.draw(pixelRegion, x, y, w, h);
+        rectLines(batch, x, y, w, h, 2f, 0.95f);
+        rectLines(batch, x + 7f, y + 7f, w - 14f, h - 14f, 1f, 0.32f);
+
+        String title = saveSlotsForNewGame ? "CHOOSE A SAVE SLOT" : "CONTINUE";
+        optionFont.setColor(Color.WHITE);
+        optionFont.draw(batch, title, x + 24f, y + h - 34f, w - 84f, Align.center, false);
+        for (int i = 0; i < GameSaveSlots.SLOT_COUNT; i++) {
+            float sx = saveSlotX(i), sy = saveSlotY(), sw = saveSlotW(), sh = saveSlotH();
+            GameSaveSlots.Slot slot = displayedSlots[i];
+            boolean selected = i == selectedSaveSlot;
+            batch.setColor(0.025f, 0.025f, 0.035f, 0.96f);
+            batch.draw(pixelRegion, sx, sy, sw, sh);
+            rectLines(batch, sx, sy, sw, sh, selected ? 2f : 1f,
+                selected ? 0.95f : 0.38f);
+
+            smallFont.setColor(0.72f, 0.72f, 0.75f, 0.9f);
+            smallFont.draw(batch, SAVE_SLOT_LABELS[i], sx + 12f, sy + sh - 18f);
+            if (slot.exists) {
+                optionFont.setColor(0.94f, 0.91f, 0.84f, 1f);
+                optionFont.draw(batch, displayedChapterLabels[i],
+                    sx + 12f, sy + sh - 58f, sw - 24f, Align.center, false);
+                smallFont.setColor(0.78f, 0.76f, 0.72f, 0.9f);
+                smallFont.draw(batch, slot.chapterTitle, sx + 12f, sy + sh - 84f,
+                    sw - 24f, Align.center, false);
+                smallFont.draw(batch, "PLAY TIME  " + displayedPlayTimes[i],
+                    sx + 12f, sy + sh - 118f, sw - 24f, Align.center, false);
+            } else {
+                optionFont.setColor(0.72f, 0.72f, 0.75f, 0.9f);
+                optionFont.draw(batch, "EMPTY SLOT", sx + 12f, sy + sh - 78f,
+                    sw - 24f, Align.center, false);
+            }
+
+            float buttonY = sy + 14f;
+            float deleteX = sx + sw - 40f;
+            float deleteY = sy + sh - 40f;
+            float mainW = Math.min(210f, sw - 28f);
+            float mainX = sx + (sw - mainW) / 2f;
+            batch.setColor(1f, 1f, 1f, selected ? 0.16f : 0.06f);
+            batch.draw(pixelRegion, mainX, buttonY, mainW, 42f);
+            rectLines(batch, mainX, buttonY, mainW, 42f, 1f, selected ? 0.82f : 0.3f);
+            String action = slot.exists
+                ? (saveSlotsForNewGame ? "OVERWRITE" : "CONTINUE")
+                : (saveSlotsForNewGame ? "NEW GAME" : "EMPTY");
+            smallFont.setColor(1f, 1f, 1f, slot.exists || saveSlotsForNewGame ? 0.95f : 0.35f);
+            smallFont.draw(batch, action, mainX, buttonY + 26f, mainW, Align.center, false);
+
+            if (slot.exists) {
+                batch.setColor(1f, 1f, 1f, 0.06f);
+                batch.draw(pixelRegion, deleteX, deleteY, 28f, 28f);
+                rectLines(batch, deleteX, deleteY, 28f, 28f, 1f, 0.46f);
+                smallFont.setColor(0.9f, 0.72f, 0.68f, 0.9f);
+                smallFont.draw(batch, "X", deleteX, deleteY + 20f, 28f, Align.center, false);
+            }
+        }
+
+        batch.setColor(1f, 1f, 1f, 0.06f);
+        batch.draw(pixelRegion, x + w - 48f, y + h - 46f, 34f, 34f);
+        rectLines(batch, x + w - 48f, y + h - 46f, 34f, 34f, 1f, 0.55f);
+        smallFont.setColor(Color.WHITE);
+        smallFont.draw(batch, "X", x + w - 48f, y + h - 22f, 34f, Align.center, false);
+
+        if (saveConfirmation != 0) drawSaveConfirmation(batch);
+        batch.setColor(Color.WHITE);
+    }
+
+    private void drawSaveConfirmation(SpriteBatch batch) {
+        float cx = visX + visW / 2f, cy = visY + visH / 2f;
+        float panelW = 580f, panelH = 230f;
+        float x = cx - panelW / 2f, y = cy - panelH / 2f;
+        batch.setColor(0f, 0f, 0f, 0.84f);
+        batch.draw(pixelRegion, visX, visY, visW, visH);
+        batch.setColor(0.015f, 0.015f, 0.02f, 0.98f);
+        batch.draw(pixelRegion, x, y, panelW, panelH);
+        rectLines(batch, x, y, panelW, panelH, 2f, 0.95f);
+        rectLines(batch, x + 7f, y + 7f, panelW - 14f, panelH - 14f, 1f, 0.3f);
+        optionFont.setColor(Color.WHITE);
+        optionFont.draw(batch, saveConfirmationPrompt, x + 20f, cy + 34f,
+            panelW - 40f, Align.center, false);
+        for (int i = 0; i < 2; i++) {
+            float buttonX = cx + (i == 0 ? -205f : 15f), buttonY = cy - 74f;
+            batch.setColor(1f, 1f, 1f, i == 0 ? 0.16f : 0.06f);
+            batch.draw(pixelRegion, buttonX, buttonY, 190f, 52f);
+            rectLines(batch, buttonX, buttonY, 190f, 52f, 1.5f, i == 0 ? 0.85f : 0.4f);
+            smallFont.setColor(Color.WHITE);
+            String label = i == 0
+                ? (saveConfirmation == 1 ? "OVERWRITE" : "DELETE") : "CANCEL";
+            smallFont.draw(batch, label, buttonX, buttonY + 32f, 190f, Align.center, false);
+        }
     }
 
     // background

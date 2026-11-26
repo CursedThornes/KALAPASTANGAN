@@ -70,10 +70,10 @@ public class BattleChartTest {
     // ---- phase 2 ---------------------------------------------------------------------------
 
     @Test
-    public void phaseTwoStartsOnBarSixteen() {
+    public void phaseTwoStartsAtTenSeconds() {
         float start = BattleChart.sequenceStartTime(
             BattleChart.P2_OFFSET, BattleChart.P2_BEAT, BattleChart.P2_SEQ, 0);
-        assertEquals(20.94f, start, EPS);
+        assertEquals(10.00f, start, EPS);
     }
 
     @Test
@@ -91,10 +91,20 @@ public class BattleChartTest {
     // ---- phase 3 ---------------------------------------------------------------------------
 
     @Test
-    public void phaseThreeDropIsAtTenSeconds() {
+    public void phaseThreeDropIsAtThirtyFivePointFiveFiveSeconds() {
         float start = BattleChart.sequenceStartTime(
             BattleChart.P3_OFFSET, BattleChart.P3_BEAT, BattleChart.P3_SEQ, 0);
-        assertEquals(10.00f, start, EPS);
+        assertEquals(35.55f, start, EPS);
+    }
+
+    @Test
+    public void phaseTwoBlindSectionRunsInRupture() {
+        assertEquals(60f, BattleChart.P2_BLIND[0], EPS);
+        assertEquals(70f, BattleChart.P2_BLIND[1], EPS);
+        assertTrue(BattleChart.P2_BLIND[0] > BattleChart.P2_OFFSET
+            + BattleChart.P2_SEQ[1][0] * BattleChart.P2_BEAT);
+        assertTrue(BattleChart.P2_BLIND[1] < BattleChart.P2_OFFSET
+            + BattleChart.P2_SEQ[1][1] * BattleChart.P2_BEAT);
     }
 
     @Test
@@ -112,12 +122,12 @@ public class BattleChartTest {
     }
 
     @Test
-    public void phaseThreeWallsAreOrdered() {
-        for (int i = 3; i < BattleChart.P3_WALL.length; i += 3) {
+    public void phaseTwoWallsAreOrdered() {
+        for (int i = 3; i < BattleChart.P2_WALL.length; i += 3) {
             assertTrue("wall windows must not overlap",
-                BattleChart.P3_WALL[i] >= BattleChart.P3_WALL[i - 2]);
-            assertTrue(BattleChart.P3_WALL[i + 2] > 0f);
-            assertTrue(BattleChart.P3_WALL[i + 2] <= 1f);
+                BattleChart.P2_WALL[i] >= BattleChart.P2_WALL[i - 2]);
+            assertTrue(BattleChart.P2_WALL[i + 2] > 0f);
+            assertTrue(BattleChart.P2_WALL[i + 2] <= 1f);
         }
     }
 
@@ -220,7 +230,7 @@ public class BattleChartTest {
             assertTrue("cue " + i / 3 + " must land inside the song", time <= songLen);
             assertTrue(cues[i + 1] >= 0f && cues[i + 1] <= 1f);
             int kind = (int) cues[i + 2];
-            assertTrue(kind >= 0 && kind <= 2);
+            assertTrue(kind >= 0 && kind <= 3);
         }
     }
 

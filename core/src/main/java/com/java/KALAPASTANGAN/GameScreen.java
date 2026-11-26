@@ -15,19 +15,29 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 
 // placeholder gameplay, wala pa
 public class GameScreen extends ScreenAdapter {
+    private static final String ROOM_FRAME_PREFIX = "GamePlace/frame_";
+    private static final int ROOM_FRAME_COUNT = 216;
+    private static final float ROOM_FRAME_RATE = 24f;
     private static final float PLAYER_SIZE = 64f;
     private static final float PLAYER_SPEED = 300f; // units per second
 
     private final Main game;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new FitViewport(Main.WORLD_WIDTH, Main.WORLD_HEIGHT, camera);
+    private final Texture[] roomFrames = new Texture[ROOM_FRAME_COUNT];
     private final Texture playerTexture;
 
+    private float roomAnimationTime;
     private float playerX = Main.WORLD_WIDTH / 2f - PLAYER_SIZE / 2f;
     private float playerY = Main.WORLD_HEIGHT / 2f - PLAYER_SIZE / 2f;
 
     public GameScreen(Main game) {
         this.game = game;
+        for (int i = 0; i < roomFrames.length; i++) {
+            String frameNumber = String.format(java.util.Locale.ROOT, "%03d", i);
+            roomFrames[i] = new Texture(Gdx.files.internal(ROOM_FRAME_PREFIX + frameNumber + ".png"));
+            roomFrames[i].setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        }
 
         // placeholder player. TODO: palitan ng player.png
         Pixmap pixmap = new Pixmap(32, 32, Pixmap.Format.RGBA8888);
@@ -43,13 +53,22 @@ public class GameScreen extends ScreenAdapter {
             game.transitionTo(new MenuScreen(game));
             return;
         }
-        handleInput(delta);
+        float frameDelta = Math.min(delta, 0.05f);
+        roomAnimationTime = (roomAnimationTime + frameDelta) % (ROOM_FRAME_COUNT / ROOM_FRAME_RATE);
+        handleInput(frameDelta);
 
         ScreenUtils.clear(0.1f, 0.1f, 0.15f, 1f);
         viewport.apply();
         game.batch.setProjectionMatrix(camera.combined);
 
         game.batch.begin();
+        Texture roomFrame = roomFrames[(int) (roomAnimationTime * ROOM_FRAME_RATE)];
+        float scale = Math.min(Main.WORLD_WIDTH / roomFrame.getWidth(),
+            Main.WORLD_HEIGHT / roomFrame.getHeight());
+        float backgroundWidth = roomFrame.getWidth() * scale;
+        float backgroundHeight = roomFrame.getHeight() * scale;
+        game.batch.draw(roomFrame, (Main.WORLD_WIDTH - backgroundWidth) / 2f,
+            (Main.WORLD_HEIGHT - backgroundHeight) / 2f, backgroundWidth, backgroundHeight);
         game.batch.draw(playerTexture, playerX, playerY, PLAYER_SIZE, PLAYER_SIZE);
         game.batch.end();
     }
@@ -81,6 +100,7 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        for (Texture roomFrame : roomFrames) roomFrame.dispose();
         playerTexture.dispose();
     }
 }

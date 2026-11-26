@@ -12,6 +12,9 @@ public final class GameSettings {
     public static float textSpeed = 1f;
     // control sa laban: false = WASD, true = cursor
     public static boolean battleMouse;
+    // debug tools (phase-jump buttons P1-P3, F5-F7, god mode). on by default;
+    // pass -Dkalapastangan.debug=false para mawala sa release build
+    public static final boolean DEBUG = !"false".equalsIgnoreCase(System.getProperty("kalapastangan.debug"));
 
     private GameSettings() {
     }
@@ -31,5 +34,13 @@ public final class GameSettings {
         preferences.putFloat("textSpeed", MathUtils.clamp(textSpeed, 0.5f, 2f));
         preferences.putBoolean("battleMouse", battleMouse);
         preferences.flush();
+    }
+
+    public static float musicVolume() {
+        return music * music * 0.72f;
+    }
+
+    public static float sfxVolume() {
+        return sfx * sfx * 0.82f;
     }
 }
