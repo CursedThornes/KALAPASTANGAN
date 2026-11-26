@@ -17,9 +17,9 @@ import com.java.KALAPASTANGAN.Main;
 public final class CutscenePlaceholderScreen extends ScreenAdapter {
     private static final String LABEL = "KUNAYRE CUTSCENE";
     private static final float DISPLAY_DURATION = 4f;
-    private static final float ROOM_DURATION = 5f;
-    private static final int ROOM_FRAME_COUNT = 216;
-    private static final String ROOM_FRAME_PREFIX = "GamePlace/frame_";
+    private static final float ROOM_FRAME_RATE = 8f;
+    private static final int ROOM_FRAME_COUNT = 12;
+    private static final float ROOM_DURATION = ROOM_FRAME_COUNT / ROOM_FRAME_RATE;
 
     private final Main game;
     private final Screen nextScreen;
@@ -37,8 +37,8 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
         font.getData().setScale(3f);
         layout.setText(font, LABEL);
         for (int i = 0; i < roomFrames.length; i++) {
-            String frameNumber = String.format(java.util.Locale.ROOT, "%03d", i);
-            Texture frame = new Texture(Gdx.files.internal(ROOM_FRAME_PREFIX + frameNumber + ".png"));
+            String frameName = String.format(java.util.Locale.ROOT, "GamePlace/bedroom_%02d.png", i);
+            Texture frame = new Texture(Gdx.files.internal(frameName));
             frame.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             roomFrames[i] = frame;
         }

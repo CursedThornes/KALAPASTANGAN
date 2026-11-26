@@ -4,6 +4,7 @@ import com.java.KALAPASTANGAN.battle.AustineBossBattle;
 import com.java.KALAPASTANGAN.battle.LunaBossBattle;
 import com.java.KALAPASTANGAN.GameSettings;
 import com.java.KALAPASTANGAN.GameSaveSlots;
+import com.java.KALAPASTANGAN.GameScreen;
 import com.java.KALAPASTANGAN.Main;
 
 import java.io.FileNotFoundException;
@@ -889,7 +890,10 @@ public class MenuScreen extends ScreenAdapter {
         choiceFinished = true;
         if (chosen == CONTINUE) {
             GameSaveSlots.Slot slot = GameSaveSlots.load(activeSaveSlot);
-            if (slot.chapter.equals("LUNA")) {
+            if (slot.chapter.equals("BEDROOM") || slot.chapter.equals("KITCHEN")) {
+                game.transitionTo(new GameScreen(game, activeSaveSlot, slot.playSeconds,
+                    slot.chapter.equals("KITCHEN")));
+            } else if (slot.chapter.equals("LUNA")) {
                 game.transitionTo(new CutscenePlaceholderScreen(game,
                     new LunaBossBattle(game,
                         () -> game.transitionTo(new MenuScreen(game)), activeSaveSlot, slot.playSeconds)));
@@ -898,8 +902,7 @@ public class MenuScreen extends ScreenAdapter {
                     new AustineBossBattle(game, activeSaveSlot, slot.chapter, slot.playSeconds)));
             }
         } else if (chosen == NEW_GAME) {
-            game.transitionTo(new CutscenePlaceholderScreen(game,
-                new AustineBossBattle(game, activeSaveSlot, "FOOL", 0f)));
+            game.transitionTo(new GameScreen(game, activeSaveSlot, 0f, false));
         } else if (chosen == EXIT) Gdx.app.exit();
     }
 

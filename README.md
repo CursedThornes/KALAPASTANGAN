@@ -127,4 +127,5 @@ Phase 3 uses `Austine Phase 4.mp3` (169.35 BPM, about 135 seconds) and has two s
 - Use W/S or the mouse to select a menu item; Enter, Space, or click to activate it.
 - Click a rotating tarot card to open its reading; use A/D or the arrow keys to browse cards. Press Esc, click X, or click outside the reading to close it.
 - New Game and Continue open three save slots. Slots track chapter and play time; Continue resumes at the saved chapter checkpoint. Deleting or overwriting a slot requires confirmation.
+- New Game starts in the animated bedroom; move with WASD or the arrow keys and enter the dark lower-left exit to reach the kitchen. Return through the upper-left hallway. Press Space in the kitchen to start Austine, or Esc to return to the menu.
 - Settings include balanced, curved music/SFX volume controls, text speed, fullscreen, and battle controls.
