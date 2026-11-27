@@ -292,10 +292,6 @@ public class AustineBossBattle extends ScreenAdapter {
         sprites.put("screaming_bandageoff",
             loadTexture("Images/Characters/AUSTINE/Sprites/Austine_Screaming_bandageOff.png"));
         sprites.put("angry", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_Angry.png"));
-        portraits.put("MARIA", loadTexture("Images/Characters/MARIA/Portraits/minipfp.png"));
-        // placeholder frame art hangga't wala pang sariling portrait si Mark
-        portraits.put("MARK", loadTexture("Images/Characters/MARIA/Portraits/minipfp.png"));
-        // portrait by speaker name, dagdag lang ng file
 
         for (String name : TAROT_CARD_NAMES) {
             cardTex.put(name, loadTexture("Images/Cards/Tarot/" + name + ".jpg"));
@@ -2841,7 +2837,7 @@ public class AustineBossBattle extends ScreenAdapter {
         float breath = 1f + (float) Math.sin(time * 1.7f) * 0.006f;
         float hop = talkHop > 0f ? (float) Math.sin((1f - talkHop) * Math.PI) * 5f : 0f;
         float rise = (1f - ease((intro - 0.3f) / 0.7f)) * 30f;
-        float fear = runner.mind("maria") / (float) DialogueRunner.STAT_MAX;
+        float fear = runner.mind("austine") / (float) DialogueRunner.STAT_MAX;
         float shake = characterShakeTime > 0f
             ? (float) Math.sin((SHAKE_TIME - characterShakeTime) * 55f) * 8f * characterShakeTime / SHAKE_TIME
             : 0f;

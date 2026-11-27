@@ -58,10 +58,12 @@ public class CardReading implements Disposable {
     // 0-2 slider, 3-4 toggle
     private static final int ROWS = ROW_LABELS.length;
     private static final String[][] CREDIT_LINES = {
-        { "STORY", "Andrei" },
-        { "ART", "Andrei" },
-        { "CODE", "Andrei" },
-        { "MUSIC", "Your name here" }
+        { "CODING", "Andrei" },
+        { "ART", "Bezalel (@x3lviraa on TikTok)" },
+        { "STORY & DOCUMENTATION", "Irish" },
+        { "INSPIRED BY", "Heavily inspired by UNDERTALE and Z.A.T.O.: I Love the World and Everything in It." },
+        { "AUSTINE'S MUSIC", "Music assets are from the FORSAKEN original soundtrack." },
+        { "PROJECT", "Non-commercial fan project; no profit is made." }
     };
 
     private final Texture[] cards;
@@ -434,26 +436,31 @@ public class CardReading implements Disposable {
 
     private void drawCredits(SpriteBatch batch, float py, float alpha, float textX) {
         float availableW = panelW - 64f;
-        float secondColumnX = textX + availableW * 0.54f;
+        float columnGap = availableW * 0.06f;
+        float columnW = (availableW - columnGap) / 2f;
+        float secondColumnX = textX + columnW + columnGap;
         float topY = py + panelH * 0.68f;
-        float bottomY = py + panelH * 0.34f;
-        smallFont.getData().setScale(0.44f);
-        bodyFont.getData().setScale(0.42f);
+        float middleY = py + panelH * 0.5f;
+        float bottomY = py + panelH * 0.32f;
+        smallFont.getData().setScale(0.5f);
+        bodyFont.getData().setScale(0.46f);
         for (int k = 0; k < CREDIT_LINES.length; k++) {
             float la = ease((textTime - 0.2f - k * 0.18f) / 0.5f) * alpha;
             int row = k / 2;
-            float y = row == 0 ? topY : bottomY;
+            float y = row == 0 ? topY : row == 1 ? middleY : bottomY;
             float x = k % 2 == 0 ? textX : secondColumnX;
             smallFont.setColor(0.72f, 0.72f, 0.75f, la);
             smallFont.draw(batch, CREDIT_LINES[k][0], x, y);
             bodyFont.setColor(0.95f, 0.93f, 0.88f, la);
-            bodyFont.draw(batch, CREDIT_LINES[k][1], x, y - 24f);
+            bodyFont.draw(batch, CREDIT_LINES[k][1], x, y - 22f, columnW, Align.left, true);
         }
         smallFont.getData().setScale(0.5f);
         bodyFont.getData().setScale(0.5f);
         float fa = ease((textTime - 1.1f) / 0.6f) * alpha;
         smallFont.setColor(0.72f, 0.72f, 0.75f, 0.8f * fa);
-        smallFont.draw(batch, "MADE WITH LIBGDX", textX, py + 34f,
+        smallFont.draw(batch, "ALL THIRD-PARTY RIGHTS REMAIN WITH THEIR RESPECTIVE OWNERS",
+            textX, py + 48f, availableW, Align.center, false);
+        smallFont.draw(batch, "MADE WITH LIBGDX", textX, py + 28f,
             availableW, Align.center, false);
     }
 

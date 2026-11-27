@@ -902,7 +902,8 @@ public class MenuScreen extends ScreenAdapter {
                     new AustineBossBattle(game, activeSaveSlot, slot.chapter, slot.playSeconds)));
             }
         } else if (chosen == NEW_GAME) {
-            game.transitionTo(new GameScreen(game, activeSaveSlot, 0f, false));
+            game.transitionTo(new CutscenePlaceholderScreen(game,
+                new GameScreen(game, activeSaveSlot, 0f, false)));
         } else if (chosen == EXIT) Gdx.app.exit();
     }
 

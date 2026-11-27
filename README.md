@@ -1,131 +1,23 @@
 # KALAPASTANGAN
 
-KALAPASTANGAN is a tarot-themed narrative game built with Java and [libGDX](https://libgdx.com/). Explore tarot readings and branching dialogue in the desktop demo.
+A tarot-themed narrative game built with Java and libGDX.
 
-The official development repository for KALAPASTANGAN contains its source code, game assets, documentation, and project updates. This is a non-commercial, non-profit fan project created for educational and entertainment purposes, with no intention of infringing on existing copyrights.
+## Run
 
-## Platforms
+On Windows, launch the desktop game with:
 
-- `core`: Main module with the application logic shared by all platforms.
-- `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
-
-## Source layout
-
-Everything lives under `core/src/main/java/com/java/KALAPASTANGAN`:
-
-```
-KALAPASTANGAN/          app shell: Main (game + screen transitions), GameScreen, GameSettings
-  battle/               the fights: AustineBossBattle (screens, phases, HUD, glitches),
-                        BattleArena (bullets, bones, fx), BattleChart (the phase tables plus
-                        the beat/section timing and camera-fit maths), BeatViz (baked visualizer)
-  dialogue/             the script engine: DialogueScript (parser + nodes), DialogueRunner
-                        (playback state), RichText (inline markup layout)
-  ui/                   everything outside a fight: MenuScreen, MenuIntro, MenuTextures (the
-                        procedurally drawn textures), WarningScreen, BuiltWithScreen, CardReading
+```powershell
+.\gradlew.bat :lwjgl3:run
 ```
 
-Supporting folders:
+Run the core tests with `.\gradlew.bat :core:test`.
 
-- `assets/` — runtime content, paths are relative to it.
-- `tools/` — offline Python analysis: `analyze_beats.py` / `analyze_song.py` for song timing and
-  `make_vis.py` / `bake_viz.py` for the baked visualizer tracks.
-- `archive/` — local-only history: old source snapshots (`archive/old-sources`), pre-refactor copies
-  (`archive/pre-refactor`) and design snapshots (`archive/legacy-snapshots`). It is git-ignored and
-  never compiled.
+## Getting started
 
-The repository is not initialised yet; run `git init` in the project root when you want to publish it.
-The included `.gitignore` already covers Gradle output, IDE files, OS junk and `archive/`.
+Choose **New Game** to watch the intro cutscene and bedroom sequence before entering the pixel map. Move with **WASD** or the arrow keys.
 
-## Assets
+In dialogue, press **Space**, **Enter**, or click to continue. Use **W/S** or the arrow keys to navigate choices; press **Enter** or click to select.
 
-Assets are grouped by type under `assets/`: `Audio/Music`, `Audio/SFX` (split into `Cards` and `Menu`), `Dialogue`, `Fonts`, `Images` (organized into `Backgrounds`, `Branding`, `Cards`, `Characters`, and `UI`), and `Video/Backgrounds`. Asset paths in the game are relative to the `assets` folder.
+## Credits and attribution
 
-### Characters
-
-Character art and voice lines live in one folder per character:
-
-```
-assets/Images/Characters/<NAME>/Sprites/<expression>.png    e.g. MARIA/Sprites/normal.png
-assets/Images/Characters/<NAME>/Portraits/<speaker>.png     e.g. MARIA/Portraits/minipfp.png
-assets/Audio/Voice/<NAME>/<line>.wav
-```
-
-`<NAME>` is one of `AUSTINE`, `BASILYO`, `LUNA`, `MARIA`, `MARK`. The folders are all created (kept in git
-with `.gitkeep`); the two sprites and the portrait in the repo are Maria's, and the others are ready for their
-art and voice lines. Sprite file names follow the `!expr` value in the dialogue script (`normal`, `nakikinig`),
-and portraits are registered per speaker in `AustineBossBattle` (`portraits.put("MARIA", ...)`) so a new
-character is one file plus one line. The Liyab fight uses `Austine Phase 1.mp3` and its baked `Austine_Phase_1.vis` in `assets/Audio/Music`; regenerate the visualizer with `python tools/make_vis.py "assets/Audio/Music/Austine Phase 1.mp3" assets/Audio/Music/Austine_Phase_1.vis`.
-
-## Tests
-
-`./gradlew core:test` runs the unit tests: the chart timings (every phase's section and menu
-boundaries against the measured beats) and the dialogue parser (commands, choices, `!timed`, and the
-error cases, plus the shipped `scene1.txt`). `.github/workflows/build.yml` compiles, tests and builds
-the jar on every push and pull request.
-
-## Gradle
-
-This project uses [Gradle](https://gradle.org/) to manage dependencies.
-The Gradle wrapper was included, so you can run Gradle tasks using `gradlew.bat` or `./gradlew` commands.
-Useful Gradle tasks and flags:
-
-- `--continue`: when using this flag, errors will not stop the tasks from running.
-- `--daemon`: thanks to this flag, Gradle daemon will be used to run chosen tasks.
-- `--offline`: when using this flag, cached dependency archives will be used.
-- `--refresh-dependencies`: this flag forces validation of all dependencies. Useful for snapshot versions.
-- `build`: builds sources and archives of every project.
-- `cleanEclipse`: removes Eclipse project data.
-- `cleanIdea`: removes IntelliJ project data.
-- `clean`: removes `build` folders, which store compiled classes and built archives.
-- `eclipse`: generates Eclipse project data.
-- `idea`: generates IntelliJ project data.
-- `lwjgl3:jar`: builds application's runnable jar, which can be found at `lwjgl3/build/libs`.
-- `lwjgl3:run`: starts the application.
-- `test`: runs unit tests (if any).
-
-Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
-For example, `core:clean` removes `build` folder only from the `core` project.
-
-## Running the built game
-
-`./gradlew lwjgl3:jar` builds `lwjgl3/build/libs/KALAPASTANGAN-1.0.0.jar` - a runnable jar with every asset inside it.
-
-Double-click `PLAY KALAPASTANGAN.bat` to start it. The launcher looks for the jar beside itself or in
-`lwjgl3/build/libs/`, looks for a Java runtime (in `JAVA_HOME`, then on `PATH`), and then starts the game.
-If Java is missing or older than 8 it shows a dialog that can open the Java download page, instead of
-failing silently - install Java 21 (LTS) from [Adoptium](https://adoptium.net/temurin/releases/),
-then double-click the game again. `PLAY KALAPASTANGAN.bat --check` prints which Java and which jar it
-found without starting anything.
-
-A Java program cannot run its own "is Java installed" check - that is why the check lives in the launcher
-script. For a build that needs no Java at all, package it with Construo (`./gradlew lwjgl3:packageWinX64`),
-which bundles its own runtime.
-
-## Dialogue demo controls
-
-- **Dialogue:** Space, Enter, or click to advance. `A` toggles auto, hold Ctrl to skip, `L` opens the history log, and Esc opens the return-to-menu confirmation.
-- **Choices:** Cards fan out like a held hand above the dialogue box. Hover or use W/S and the arrow keys to pop a card above the others, reveal its text, and show the bobbing pointing-hand indicator. Press `1`-`4`, Enter, Space, or click to choose.
-- **History log:** Scroll with the mouse wheel or W/S; close with Esc, `L`, or a click.
-
-The scene script is [assets/Dialogue/scene1.txt](./assets/Dialogue/scene1.txt). The demo opens on its FOOL chapter card, then follows Maria and Mark's hallway conversation and its three branching responses. The shadow reveal uses the script's `!shake` command to shake the full scene. The scene's ending branches trigger the Liyab battle: its track starts immediately as the box closes in, followed by a quiet fake-out and a beat-34 drop at about 11.91 seconds. The battle then moves through Ignition, Lattice, Spin, Collapse, and the LIYAB finale, with three timed Attack/Defend/Reason menus. The timer and pressure bars sit above the choices; timeout selects Defend. Three attacks can defeat the 24-HP boss, while three Reason choices spare it. The fake-out attacks can damage you; press F to toggle temporary god mode (the heart turns blue) while viewing the chart. During dodge rounds, move with WASD and hold Shift to slow down. Press F3 during the battle to cycle screen effects through full, half, and off. Camera shake is reduced, tilt/zoom/pan settle smoothly, and the arena is fitted within the screen during camera movement.
-
-## Phase 1 ('LIYAB')
-
-Phase 1 follows five beat-synced dodge sequences. `IGNITION` introduces falling attacks, aimed shots, and sweeping beams. `LATTICE` adds beam patterns and spinning crosses. `STANDSTILL` mixes timed blasts with a brief pause before the attacks resume. `COLLAPSE` fills the arena with imploding rings, weaving shots, and spinning attacks. `INFERNO`
- brings the patterns together at higher speed, with little room to rest. Three Attack/Defend/Reason menus appear between sequences.
-
-## Phase 2 (`SIGAW`)
-
-Phase 2 uses `Austine Phase 3.mp3` (99.75 BPM, about 175 seconds) and has five sequences — MAYDAY, RUPTURE, STATIC, SIGNAL, and SIGAW — with menus between them. Its signature effects are timed signal-break glitches, a MAYDAY broadcast intro, a bullet-free scrolling-wall corridor, and a wall squeeze that moves with the track.
-
-## Phase 3 (`HATOL`)
-
-Phase 3 uses `Austine Phase 4.mp3` (169.35 BPM, about 135 seconds) and has two sequences, HATOL and PARUSA. It retains the fake-death and blaster set pieces from the former Phase 4. The former DILIM battle is no longer part of the fight.
-
-## Main menu
-
-- Use W/S or the mouse to select a menu item; Enter, Space, or click to activate it.
-- Click a rotating tarot card to open its reading; use A/D or the arrow keys to browse cards. Press Esc, click X, or click outside the reading to close it.
-- New Game and Continue open three save slots. Slots track chapter and play time; Continue resumes at the saved chapter checkpoint. Deleting or overwriting a slot requires confirmation.
-- New Game starts in the animated bedroom; move with WASD or the arrow keys and enter the dark lower-left exit to reach the kitchen. Return through the upper-left hallway. Press Space in the kitchen to start Austine, or Esc to return to the menu.
-- Settings include balanced, curved music/SFX volume controls, text speed, fullscreen, and battle controls.
+**Coding:** Andrei. **Art:** Bezalel (@x3lviraa on TikTok). **Story and documentation:** Irish. The game is heavily inspired by **UNDERTALE** and **Z.A.T.O.: I Love the World and Everything in It**. Austine's music assets are from the **FORSAKEN** original soundtrack. This is a non-commercial fan project and does not generate profit. Third-party works and assets remain the property of their respective owners.
