@@ -8,66 +8,56 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.video.VideoPlayer;
 import com.badlogic.gdx.video.VideoPlayerCreator;
+import com.java.KALAPASTANGAN.GameScreen;
 import com.java.KALAPASTANGAN.GameSettings;
 import com.java.KALAPASTANGAN.Main;
+import com.java.KALAPASTANGAN.battle.AustineBossBattle;
 
 import java.io.FileNotFoundException;
 
 public final class CutscenePlaceholderScreen extends ScreenAdapter {
     private static final String VIDEO_PATH = "CutScene/Placeholder.mp4";
-    private static final float ROOM_FRAME_RATE = 8f;
-    private static final int ROOM_FRAME_COUNT = 12;
-    private static final float ROOM_DURATION = 5f;
-    private static final float SLEEP_DURATION = 1.8f;
-    private static final float WAKE_DURATION = 1.2f;
-    private static final float BED_CHARACTER_X = 105f;
-    private static final float BED_CHARACTER_Y = 270f;
+    private static final String WAKE_ANIMATION_PATH = "WakeUpAnim/WakeUpAnimation.webm";
+    private static final float ROOM_SCALE = 0.88f;
+    private static final float WAKE_ANIMATION_MAX_DURATION = 5.2f;
+    // oras bago pakawalan ang video player ng cutscene, para hindi na ito buhatin pagpasok sa gameplay
+    private static final float VIDEO_RELEASE_TIME = 0.4f;
 
     private final Main game;
     private final Screen nextScreen;
     private final OrthographicCamera camera = new OrthographicCamera();
-    private final Viewport viewport = new ScreenViewport(camera);
-    private final VideoPlayer videoPlayer;
-    private final Texture[] roomFrames = new Texture[ROOM_FRAME_COUNT];
-    private final Texture playerSpriteSheet;
-    private final Animation<TextureRegion> wakeAnimation;
-    private float roomElapsed;
+    private final Viewport cutsceneViewport = new ScreenViewport(camera);
+    private final Viewport wakeViewport = new FitViewport(Main.WORLD_WIDTH, Main.WORLD_HEIGHT, camera);
+    private VideoPlayer videoPlayer;
+    private final VideoPlayer wakeAnimationPlayer;
     private volatile boolean videoCompleted;
-    private boolean showingRoom;
+    private volatile boolean wakeAnimationCompleted;
+    private Texture wakeTransitionFallback;
+    private float wakeElapsed;
+    private boolean showingWakeAnimation;
     private boolean transitionStarted;
 
     public CutscenePlaceholderScreen(Main game, Screen nextScreen) {
         this.game = game;
         this.nextScreen = nextScreen;
         videoPlayer = loadCutsceneVideo();
-        for (int i = 0; i < roomFrames.length; i++) {
-            String frameName = String.format(java.util.Locale.ROOT, "GamePlace/bedroom_%02d.png", i);
-            Texture frame = new Texture(Gdx.files.internal(frameName));
-            frame.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-            roomFrames[i] = frame;
-        }
-        playerSpriteSheet = new Texture(
-            Gdx.files.internal("CharacterSprites/transparent/sheet_front_idle.png"));
-        playerSpriteSheet.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        int frameWidth = playerSpriteSheet.getWidth() / 8;
-        TextureRegion[] playerFrames = TextureRegion.split(
-            playerSpriteSheet, frameWidth, playerSpriteSheet.getHeight())[0];
-        wakeAnimation = new Animation<>(WAKE_DURATION / playerFrames.length, playerFrames);
+        wakeAnimationPlayer = loadWakeAnimationVideo();
+        wakeAnimationPlayer.setLooping(false);
+        wakeAnimationPlayer.setOnCompletionListener(completedFile -> wakeAnimationCompleted = true);
+        wakeAnimationPlayer.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
     }
 
     @Override
     public void show() {
         Gdx.input.setInputProcessor(null);
         if (videoPlayer == null) {
-            showingRoom = true;
+            startWakeAnimation();
         } else {
             videoPlayer.play();
         }
@@ -75,80 +65,97 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        if (!transitionStarted && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            transitionStarted = true;
-            game.transitionTo(nextScreen);
-            return;
+        boolean spacePressed = Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
+        if (!showingWakeAnimation && spacePressed) {
+            startWakeAnimation();
         }
 
-        float frameDelta = Math.min(delta, 0.05f);
-        if (!showingRoom) {
+        if (showingWakeAnimation) {
+            wakeAnimationPlayer.update();
+            wakeElapsed += delta;
+            releaseCutsceneVideo();
+        } else {
             videoPlayer.update();
             if (videoCompleted) {
-                showingRoom = true;
+                startWakeAnimation();
             }
-        } else {
-            roomElapsed += frameDelta;
         }
+        preloadNextScreenTextures();
         ScreenUtils.clear(Color.BLACK);
 
-        viewport.apply();
+        Viewport activeViewport = showingWakeAnimation ? wakeViewport : cutsceneViewport;
+        activeViewport.apply();
         game.batch.setProjectionMatrix(camera.combined);
         game.batch.begin();
-        if (!showingRoom) {
-            Texture videoTexture = videoPlayer.getTexture();
-            if (videoTexture != null) {
-                float screenWidth = viewport.getWorldWidth();
-                float screenHeight = viewport.getWorldHeight();
-                float scale = Math.min(screenWidth / videoTexture.getWidth(),
+        VideoPlayer activePlayer = showingWakeAnimation ? wakeAnimationPlayer : videoPlayer;
+        Texture videoTexture = activePlayer.getTexture();
+        if (showingWakeAnimation) {
+            if (videoTexture == null) videoTexture = wakeTransitionFallback;
+            else wakeTransitionFallback = null;
+        }
+        if (videoTexture != null) {
+            float screenWidth = activeViewport.getWorldWidth();
+            float screenHeight = activeViewport.getWorldHeight();
+            float scale = showingWakeAnimation
+                ? Math.min(Main.WORLD_WIDTH / videoTexture.getWidth(),
+                    Main.WORLD_HEIGHT / videoTexture.getHeight()) * ROOM_SCALE
+                : Math.min(screenWidth / videoTexture.getWidth(),
                     screenHeight / videoTexture.getHeight());
-                float width = videoTexture.getWidth() * scale;
-                float height = videoTexture.getHeight() * scale;
-                game.batch.draw(videoTexture, (screenWidth - width) / 2f,
-                    (screenHeight - height) / 2f, width, height);
-            }
-        } else {
-            int frameIndex = (int) (roomElapsed * ROOM_FRAME_RATE) % ROOM_FRAME_COUNT;
-            Texture frame = roomFrames[frameIndex];
-            float screenWidth = viewport.getWorldWidth();
-            float screenHeight = viewport.getWorldHeight();
-            float scale = Math.min(screenWidth / frame.getWidth(),
-                screenHeight / frame.getHeight());
-            float width = frame.getWidth() * scale;
-            float height = frame.getHeight() * scale;
-            float fadeIn = MathUtils.clamp(roomElapsed / 0.3f, 0f, 1f);
-            game.batch.setColor(1f, 1f, 1f, fadeIn);
-            game.batch.draw(frame, (screenWidth - width) / 2f,
+            float width = videoTexture.getWidth() * scale;
+            float height = videoTexture.getHeight() * scale;
+            game.batch.draw(videoTexture, (screenWidth - width) / 2f,
                 (screenHeight - height) / 2f, width, height);
-            drawWakingCharacter(frame);
-            game.batch.setColor(Color.WHITE);
         }
         game.batch.end();
 
-        if (!transitionStarted && showingRoom && roomElapsed >= ROOM_DURATION) {
+        if (!transitionStarted && showingWakeAnimation
+            && (wakeAnimationCompleted || wakeElapsed >= WAKE_ANIMATION_MAX_DURATION)) {
             transitionStarted = true;
             game.transitionTo(nextScreen);
         }
     }
 
-    private void drawWakingCharacter(Texture roomFrame) {
-        float wakeElapsed = roomElapsed - SLEEP_DURATION;
-        TextureRegion characterFrame = wakeElapsed <= 0f
-            ? wakeAnimation.getKeyFrame(0f)
-            : wakeAnimation.getKeyFrame(wakeElapsed, false);
-        float wakeProgress = MathUtils.clamp(wakeElapsed / WAKE_DURATION, 0f, 1f);
-        float roomScale = Math.min(viewport.getWorldWidth() / roomFrame.getWidth(),
-            viewport.getWorldHeight() / roomFrame.getHeight());
-        float characterWidth = 118f * roomScale;
-        float characterHeight = 145f * roomScale;
-        float centerX = (viewport.getWorldWidth() - roomFrame.getWidth() * roomScale) / 2f
-            + BED_CHARACTER_X * roomScale;
-        float centerY = (viewport.getWorldHeight() - roomFrame.getHeight() * roomScale) / 2f
-            + (roomFrame.getHeight() - BED_CHARACTER_Y) * roomScale;
-        float rotation = 90f * (1f - wakeProgress);
-        game.batch.draw(characterFrame, centerX - characterWidth / 2f,
-            centerY - characterHeight / 2f, characterWidth / 2f, characterHeight / 2f,
-            characterWidth, characterHeight, 1f, 1f, rotation);
+    // paisa-isa lang ang texture ng susunod na screen kada frame, habang may video pa
+    private void preloadNextScreenTextures() {
+        if (nextScreen instanceof GameScreen) {
+            AustineBossBattle.preloadStep();
+        }
+    }
+
+    // tapos na ang cutscene video, wala nang silbi: pakawalan agad para wala nang
+    // buhatin pang mabigat sa sandaling lumipat na sa gameplay
+    private void releaseCutsceneVideo() {
+        if (videoPlayer == null || wakeElapsed < VIDEO_RELEASE_TIME) return;
+        VideoPlayer player = videoPlayer;
+        videoPlayer = null;
+        wakeTransitionFallback = null;
+        player.dispose();
+    }
+
+    private void startWakeAnimation() {
+        if (showingWakeAnimation) return;
+        wakeTransitionFallback = videoPlayer == null ? null : videoPlayer.getTexture();
+        showingWakeAnimation = true;
+        if (videoPlayer != null) videoPlayer.pause();
+        wakeAnimationPlayer.play();
+    }
+
+    private VideoPlayer loadWakeAnimationVideo() {
+        FileHandle file = Gdx.files.internal(WAKE_ANIMATION_PATH);
+        VideoPlayer player = VideoPlayerCreator.createVideoPlayer();
+        if (player == null) {
+            throw new IllegalStateException("Unable to create the wake animation video player");
+        }
+        try {
+            if (!player.load(file)) {
+                player.dispose();
+                throw new IllegalStateException("Unable to load wake animation video: " + file.path());
+            }
+        } catch (FileNotFoundException exception) {
+            player.dispose();
+            throw new IllegalStateException("Unable to load wake animation video: " + file.path(), exception);
+        }
+        return player;
     }
 
     private VideoPlayer loadCutsceneVideo() {
@@ -166,13 +173,13 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
             if (!player.load(file)) {
                 player.dispose();
                 Gdx.app.error("Cutscene", "Unable to decode " + file.path()
-                    + "; skipping the video and continuing to the bedroom sequence.");
+                    + "; skipping the video and continuing to the wake-up sequence.");
                 return null;
             }
         } catch (FileNotFoundException exception) {
             player.dispose();
             Gdx.app.error("Cutscene", "Unable to find " + file.path()
-                + "; continuing to the bedroom sequence.", exception);
+                + "; continuing to the wake-up sequence.", exception);
             return null;
         }
         player.setVolume(GameSettings.music);
@@ -181,19 +188,20 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
 
     @Override
     public void resize(int width, int height) {
-        viewport.update(width, height, true);
+        cutsceneViewport.update(width, height, true);
+        wakeViewport.update(width, height, true);
     }
 
     @Override
     public void hide() {
         Gdx.input.setInputProcessor(null);
         if (videoPlayer != null) videoPlayer.pause();
+        if (wakeAnimationPlayer != null) wakeAnimationPlayer.pause();
     }
 
     @Override
     public void dispose() {
         if (videoPlayer != null) videoPlayer.dispose();
-        for (Texture frame : roomFrames) frame.dispose();
-        playerSpriteSheet.dispose();
+        if (wakeAnimationPlayer != null) wakeAnimationPlayer.dispose();
     }
 }

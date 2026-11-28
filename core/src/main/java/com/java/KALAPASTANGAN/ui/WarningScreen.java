@@ -246,7 +246,8 @@ public class WarningScreen extends ScreenAdapter {
             overlay = MathUtils.clamp(leaveTimer / FADE_OUT, 0f, 1f);
             if (leaveTimer >= FADE_OUT && !transitionStarted) {
                 transitionStarted = true;
-                game.transitionTo(fromMenu ? new MenuScreen(game) : new BuiltWithScreen(game));
+                // itim na ang overlay, kaya walang dobleng fade-out
+                game.transitionFromBlack(fromMenu ? new MenuScreen(game) : new BuiltWithScreen(game));
                 return;
             }
         } else {

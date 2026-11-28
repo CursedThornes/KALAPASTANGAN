@@ -17,7 +17,9 @@ import com.badlogic.gdx.math.Matrix4;
 
 // dito nagsisimula lahat
 public class Main extends Game {
-    private static final float SCREEN_TRANSITION_DURATION = 0.28f;
+    // maikli lang ang dilim: 0.14 palabas, 0.22 papasok
+    private static final float SCREEN_FADE_OUT = 0.14f;
+    private static final float SCREEN_FADE_IN = 0.22f;
 
     // virtual res, lahat ng screen dito naka-base
     public static final float WORLD_WIDTH = 1280f;
@@ -27,7 +29,10 @@ public class Main extends Game {
     private Texture transitionPixel;
     private final Matrix4 transitionProjection = new Matrix4();
     private Screen transitionTarget;
+    // idinidispose sa susunod pang frame, para hindi huminto agad ang bagong screen
+    private Screen retiringScreen;
     private float transitionTime;
+    private float transitionOut;
     private boolean transitionSwitched;
     private boolean maximized;
     private boolean windowActive = true;
@@ -101,27 +106,58 @@ public class Main extends Game {
     }
 
     public void transitionTo(Screen next) {
+        beginTransition(next, SCREEN_FADE_OUT);
+    }
+
+    // gamitin ito kapag itim na ang lumang screen: hindi na kailangan ng dobleng fade-out
+    public void transitionFromBlack(Screen next) {
+        beginTransition(next, 0f);
+    }
+
+    private void beginTransition(Screen next, float outDuration) {
         if (next == null) throw new IllegalArgumentException("next screen cannot be null");
         if (transitionTarget != null) {
             throw new IllegalStateException("A screen transition is already in progress");
         }
         transitionTarget = next;
-        transitionTime = 0f;
+        transitionOut = outDuration;
+        transitionTime = outDuration;
         transitionSwitched = false;
+    }
+
+    public void transitionToImmediately(Screen next) {
+        if (next == null) throw new IllegalArgumentException("next screen cannot be null");
+        if (transitionTarget != null) {
+            throw new IllegalStateException("A screen transition is already in progress");
+        }
+        Screen previous = getScreen();
+        setScreen(next);
+        if (previous != null && previous != next) retire(previous);
+    }
+
+    private void retire(Screen screen) {
+        if (retiringScreen != null) retiringScreen.dispose();
+        retiringScreen = screen;
     }
 
     @Override
     public void render() {
+        if (retiringScreen != null) {
+            Screen retired = retiringScreen;
+            retiringScreen = null;
+            retired.dispose();
+        }
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             setMaximized(!maximized);
         }
 
         if (transitionTarget != null) {
             transitionTime += Math.min(Gdx.graphics.getDeltaTime(), 0.05f);
-            if (!transitionSwitched && transitionTime >= SCREEN_TRANSITION_DURATION) {
+            if (!transitionSwitched && transitionTime >= transitionOut) {
                 Screen previous = getScreen();
                 setScreen(transitionTarget);
-                if (previous != null) previous.dispose();
+                if (previous != null) retire(previous);
                 transitionSwitched = true;
                 transitionTime = 0f;
             }
@@ -130,8 +166,9 @@ public class Main extends Game {
         super.render(); // renders the current screen
 
         if (transitionTarget != null) {
-            float progress = MathUtils.clamp(transitionTime / SCREEN_TRANSITION_DURATION, 0f, 1f);
-            float alpha = transitionSwitched ? 1f - progress : progress;
+            float alpha = transitionSwitched
+                ? 1f - MathUtils.clamp(transitionTime / SCREEN_FADE_IN, 0f, 1f)
+                : MathUtils.clamp(transitionTime / Math.max(transitionOut, 0.0001f), 0f, 1f);
             if (alpha > 0f) {
                 int width = Gdx.graphics.getWidth();
                 int height = Gdx.graphics.getHeight();
@@ -142,7 +179,7 @@ public class Main extends Game {
                 batch.setColor(Color.WHITE);
                 batch.end();
             }
-            if (transitionSwitched && progress >= 1f) {
+            if (transitionSwitched && transitionTime >= SCREEN_FADE_IN) {
                 transitionTarget = null;
                 transitionSwitched = false;
             }
@@ -154,6 +191,7 @@ public class Main extends Game {
         Screen current = getScreen();
         if (current != null) current.dispose();
         if (transitionTarget != null && transitionTarget != current) transitionTarget.dispose();
+        if (retiringScreen != null && retiringScreen != current) retiringScreen.dispose();
         transitionPixel.dispose();
         batch.dispose();
     }

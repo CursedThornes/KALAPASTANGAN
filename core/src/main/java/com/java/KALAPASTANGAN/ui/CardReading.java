@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -13,8 +14,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.scenes.scene2d.utils.ScissorStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,6 +75,8 @@ public class CardReading implements Disposable {
     private final TextureRegion pixelRegion;
     private final BitmapFont titleFont, bodyFont, smallFont;
     private final GlyphLayout glyph = new GlyphLayout();
+    private final Rectangle creditsClip = new Rectangle();
+    private final Rectangle creditsScissor = new Rectangle();
 
     private int mode = READING;
     private int index = -1;
@@ -87,6 +92,7 @@ public class CardReading implements Disposable {
     private float windowX, windowY, windowW, windowH;
     private float cardX, cardY, cardW, cardH, panelX, panelY, panelW, panelH;
     private float sliderX, sliderW;
+    private float creditsScroll;
     private int selRow, dragRow = -1;
 
     public CardReading(Texture[] cards) {
@@ -153,6 +159,15 @@ public class CardReading implements Disposable {
         return open || progress > 0.001f;
     }
 
+    public boolean isCreditsActive() {
+        return open && mode == CREDITS && progress > 0.9f;
+    }
+
+    public void scrollCredits(float amount) {
+        if (!isCreditsActive()) return;
+        creditsScroll = Math.max(0f, creditsScroll + amount * 36f);
+    }
+
     // buksan, galing sa fan ang card
     public void open(int index, float x, float y, float width, float height, float rotation, int mode) {
         this.index = index;
@@ -160,6 +175,7 @@ public class CardReading implements Disposable {
         open = true;
         flipping = false;
         textTime = 0f;
+        creditsScroll = 0f;
         lines = null;
         selRow = 0;
         dragRow = -1;
@@ -210,6 +226,13 @@ public class CardReading implements Disposable {
     public void key(int k) {
         if (k == Input.Keys.ESCAPE) {
             close();
+            return;
+        }
+        if (mode == CREDITS) {
+            if (isCreditsActive()) {
+                if (k == Input.Keys.UP || k == Input.Keys.W) scrollCredits(-1f);
+                else if (k == Input.Keys.DOWN || k == Input.Keys.S) scrollCredits(1f);
+            }
             return;
         }
         if (mode == SETTINGS) {
@@ -434,25 +457,52 @@ public class CardReading implements Disposable {
         bodyFont.setColor(0.9f, 0.88f, 0.82f, 1f);
     }
 
-    private void drawCredits(SpriteBatch batch, float py, float alpha, float textX) {
-        float availableW = panelW - 64f;
-        float columnGap = availableW * 0.06f;
-        float columnW = (availableW - columnGap) / 2f;
-        float secondColumnX = textX + columnW + columnGap;
-        float topY = py + panelH * 0.68f;
-        float middleY = py + panelH * 0.5f;
-        float bottomY = py + panelH * 0.32f;
-        smallFont.getData().setScale(0.5f);
-        bodyFont.getData().setScale(0.46f);
-        for (int k = 0; k < CREDIT_LINES.length; k++) {
-            float la = ease((textTime - 0.2f - k * 0.18f) / 0.5f) * alpha;
-            int row = k / 2;
-            float y = row == 0 ? topY : row == 1 ? middleY : bottomY;
-            float x = k % 2 == 0 ? textX : secondColumnX;
-            smallFont.setColor(0.72f, 0.72f, 0.75f, la);
-            smallFont.draw(batch, CREDIT_LINES[k][0], x, y);
-            bodyFont.setColor(0.95f, 0.93f, 0.88f, la);
-            bodyFont.draw(batch, CREDIT_LINES[k][1], x, y - 22f, columnW, Align.left, true);
+    private float creditsContentHeight(float availableW) {
+        float total = 0f;
+        for (String[] credit : CREDIT_LINES) {
+            glyph.setText(bodyFont, credit[1], Color.WHITE, availableW, Align.left, true);
+            total += 22f + glyph.height + 24f;
+        }
+        return total;
+    }
+
+    private void drawCredits(SpriteBatch batch, OrthographicCamera camera, float py,
+                             float alpha, float textX) {
+        float availableW = panelW - 76f;
+        float contentTop = py + panelH - 116f;
+        float contentBottom = py + 72f;
+        float contentHeight = contentTop - contentBottom;
+        smallFont.getData().setScale(0.55f);
+        bodyFont.getData().setScale(0.5f);
+
+        float totalHeight = creditsContentHeight(availableW);
+        float maxScroll = Math.max(0f, totalHeight - contentHeight);
+        creditsScroll = MathUtils.clamp(creditsScroll, 0f, maxScroll);
+        creditsClip.set(textX, contentBottom, availableW, contentHeight);
+        ScissorStack.calculateScissors(camera, batch.getTransformMatrix(),
+            creditsClip, creditsScissor);
+        batch.flush();
+        if (ScissorStack.pushScissors(creditsScissor)) {
+            float y = contentTop + creditsScroll;
+            try {
+                for (int k = 0; k < CREDIT_LINES.length; k++) {
+                    float la = ease((textTime - 0.2f - k * 0.14f) / 0.5f) * alpha;
+                    smallFont.setColor(0.72f, 0.72f, 0.75f, la);
+                    smallFont.draw(batch, CREDIT_LINES[k][0], textX, y);
+                    y -= 22f;
+
+                    bodyFont.setColor(0.95f, 0.93f, 0.88f, la);
+                    glyph.setText(bodyFont, CREDIT_LINES[k][1], Color.WHITE,
+                        availableW, Align.left, true);
+                    float bodyHeight = glyph.height;
+                    bodyFont.draw(batch, CREDIT_LINES[k][1], textX, y,
+                        availableW, Align.left, true);
+                    y -= bodyHeight + 24f;
+                }
+            } finally {
+                batch.flush();
+                ScissorStack.popScissors();
+            }
         }
         smallFont.getData().setScale(0.5f);
         bodyFont.getData().setScale(0.5f);
@@ -464,7 +514,7 @@ public class CardReading implements Disposable {
             availableW, Align.center, false);
     }
 
-    public void draw(SpriteBatch batch) {
+    public void draw(SpriteBatch batch, OrthographicCamera camera) {
         if (index < 0 || progress <= 0.001f) return;
         float alpha = ease(progress / 0.5f);
         float offsetY = (1f - alpha) * -18f;
@@ -563,7 +613,7 @@ public class CardReading implements Disposable {
                 } else if (mode == SETTINGS) {
                     drawSettings(batch, offsetY, contentAlpha, panelX + 20f);
                 } else {
-                    drawCredits(batch, panelY, contentAlpha, textX);
+                    drawCredits(batch, camera, panelY, contentAlpha, textX);
                 }
             }
         }
@@ -578,7 +628,7 @@ public class CardReading implements Disposable {
             smallButton(batch, windowX + windowW - 34f, windowY + windowH + 14f, 34f, 34f, "X", buttonAlpha);
             String hint = mode == READING ? "A D  -  IBANG BARAHA          ESC  -  ISARA"
                 : mode == SETTINGS ? "W S  -  PUMILI          A D  -  BAGUHIN          ESC  -  ISARA"
-                : "ESC  -  ISARA";
+                : "MOUSE WHEEL / W S  -  SCROLL          ESC  -  ISARA";
             smallFont.setColor(1f, 1f, 1f, 0.55f * buttonAlpha);
             smallFont.draw(batch, hint, windowX, windowY - 22f, windowW, Align.center, false);
         }

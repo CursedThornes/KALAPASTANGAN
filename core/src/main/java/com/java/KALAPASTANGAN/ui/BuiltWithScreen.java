@@ -80,7 +80,7 @@ public class BuiltWithScreen extends ScreenAdapter {
             if (index >= logos.length) {
                 if (!transitionStarted) {
                     transitionStarted = true;
-                    game.transitionTo(new MenuScreen(game));
+                    game.transitionFromBlack(new MenuScreen(game));
                 }
                 return;
             }

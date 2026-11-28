@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
@@ -32,11 +33,28 @@ public class GameScreen extends ScreenAdapter {
     private static final float ROOM_SCALE = 0.88f;
     private static final float PLAYER_WIDTH = 118f;
     private static final float PLAYER_HEIGHT = 145f;
+    private static final float BEDROOM_PLAYER_WIDTH = 89f;
+    private static final float BEDROOM_PLAYER_HEIGHT = 106f;
     private static final float KITCHEN_PLAYER_SCALE = 1.2f;
     private static final float PLAYER_SPEED = 190f;
-    private static final float TRANSITION_HALF_TIME = 0.22f;
+    private static final float TRANSITION_HALF_TIME = 0.16f;
     private static final float SAVE_INTERVAL = 10f;
+    // sandali munang hintayin bago simulan ang load ng laban, para tapos na ang fade
+    private static final float AUSTINE_LOAD_DELAY = 0.6f;
+    private static final float PHONE_RING_DELAY = 20f;
+    private static final float PHONE_SIZE = 220f;
+    private static final String PHONE_ANSWERED_TEXT = "ANSWERED";
     private static final String KITCHEN_PROMPT = "PRESS SPACE TO START AUSTINE";
+    private static final String PHONE_PROMPT = "CLICK TO ANSWER";
+    private static final String PHONE_SPRITESHEET_PATH = "PhoneRinging/ringing-phone-strip.png";
+    private static final String TYPEWRITER_FONT_PATH = "Fonts/Type Machine.ttf";
+    private static final String[] WAKE_DIALOGUE = {
+        "Ugh... what a nightmare.",
+        "Huh? That's my alarm?",
+        "Shit, I'm gonna be late!",
+        "I should grab something to eat..."
+    };
+    private static final float DIALOGUE_CHARACTERS_PER_SECOND = 34f;
     private static final float[][] BEDROOM_OBSTACLES = {
         { 0f, 0f, 640f, 286f },
         { 18f, 164f, 168f, 207f },
@@ -65,18 +83,25 @@ public class GameScreen extends ScreenAdapter {
 
     private final Main game;
     private final int saveSlot;
+    private final boolean startBesideBed;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new FitViewport(Main.WORLD_WIDTH, Main.WORLD_HEIGHT, camera);
     private final Texture[] bedroomFrames = new Texture[ROOM_FRAME_COUNT];
     private final Texture[] kitchenFrames = new Texture[ROOM_FRAME_COUNT];
+    private final Texture phoneRingingTexture;
+    private final Animation<TextureRegion> phoneRingingAnimation;
     private final BitmapFont promptFont = new BitmapFont();
     private final GlyphLayout promptLayout = new GlyphLayout();
+    private final BitmapFont dialogueFont;
+    private final GlyphLayout dialogueLayout = new GlyphLayout();
     private final Map<String, Animation<TextureRegion>> playerAnimations = new HashMap<>();
     private final List<Texture> playerTextures = new ArrayList<>();
     private final List<Rectangle> roomObstacles = new ArrayList<>();
     private final Vector2 movement = new Vector2();
+    private final Vector2 phoneClickPosition = new Vector2();
     private final Texture playerShadow;
     private final Texture transitionPixel;
+    private AustineBossBattle austineBattle;
 
     private float playerX;
     private float playerY;
@@ -84,7 +109,11 @@ public class GameScreen extends ScreenAdapter {
     private float roomAnimationTime;
     private float playSeconds;
     private float saveTimer;
+    private float kitchenTime;
+    private float phoneRingTime;
+    private float dialogueElapsed;
     private float transitionTime;
+    private float roomLoadedTime;
     private float roomX;
     private float roomY;
     private float roomWidth;
@@ -98,16 +127,30 @@ public class GameScreen extends ScreenAdapter {
     private boolean transitionSwitched;
     private boolean battleTransitionStarted;
     private boolean moving;
+    private boolean phoneAnswered;
+    private int wakeDialogueIndex = -1;
 
     public GameScreen(Main game, int saveSlot, float playSeconds, boolean startInKitchen) {
+        this(game, saveSlot, playSeconds, startInKitchen, false);
+    }
+
+    public GameScreen(Main game, int saveSlot, float playSeconds, boolean startInKitchen,
+        boolean startBesideBed) {
         this.game = game;
         this.saveSlot = saveSlot;
         this.playSeconds = playSeconds;
+        this.startBesideBed = startBesideBed && !startInKitchen;
+        dialogueFont = loadTypewriterFont();
         promptFont.getData().setScale(1.6f);
         promptLayout.setText(promptFont, KITCHEN_PROMPT);
         loadRoomFrames("bedroom", bedroomFrames);
         loadRoomFrames("kitchen", kitchenFrames);
         loadPlayerAnimations();
+        phoneRingingTexture = new Texture(Gdx.files.internal(PHONE_SPRITESHEET_PATH));
+        phoneRingingTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        TextureRegion[] phoneFrames = TextureRegion.split(phoneRingingTexture, 256, 256)[0];
+        phoneRingingAnimation = new Animation<>(0.08f, phoneFrames);
+        phoneRingingAnimation.setPlayMode(Animation.PlayMode.LOOP);
 
         Pixmap pixel = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pixel.setColor(Color.WHITE);
@@ -119,6 +162,25 @@ public class GameScreen extends ScreenAdapter {
         playerShadow = createPlayerShadow();
         updateRoomBounds();
         placePlayerAtRoomStart();
+        if (this.startBesideBed) wakeDialogueIndex = 0;
+    }
+
+    private BitmapFont loadTypewriterFont() {
+        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(
+            Gdx.files.internal(TYPEWRITER_FONT_PATH));
+        try {
+            FreeTypeFontGenerator.FreeTypeFontParameter parameter =
+                new FreeTypeFontGenerator.FreeTypeFontParameter();
+            parameter.size = 28;
+            parameter.characters = FreeTypeFontGenerator.DEFAULT_CHARS;
+            parameter.minFilter = Texture.TextureFilter.Linear;
+            parameter.magFilter = Texture.TextureFilter.Linear;
+            BitmapFont font = generator.generateFont(parameter);
+            font.setUseIntegerPositions(false);
+            return font;
+        } finally {
+            generator.dispose();
+        }
     }
 
     private void loadRoomFrames(String room, Texture[] frames) {
@@ -184,6 +246,7 @@ public class GameScreen extends ScreenAdapter {
         }
         float frameDelta = Math.min(delta, 0.05f);
         update(frameDelta);
+        if (game.getScreen() != this) return;
 
         ScreenUtils.clear(0.04f, 0.04f, 0.05f, 1f);
         viewport.apply();
@@ -201,9 +264,8 @@ public class GameScreen extends ScreenAdapter {
         }
         Animation<TextureRegion> animation = playerAnimations.get(currentAnimation);
         TextureRegion playerFrame = animation.getKeyFrame(animationTime, true);
-        float playerScale = inKitchen ? KITCHEN_PLAYER_SCALE : 1f;
-        float playerWidth = PLAYER_WIDTH * playerScale;
-        float playerHeight = PLAYER_HEIGHT * playerScale;
+        float playerWidth = getPlayerWidth();
+        float playerHeight = getPlayerHeight();
         float shadowWidth = playerWidth * 0.56f;
         float shadowHeight = playerHeight * 0.11f;
         game.batch.draw(playerShadow, playerX - shadowWidth / 2f, playerY - 3f,
@@ -216,7 +278,9 @@ public class GameScreen extends ScreenAdapter {
             promptFont.setColor(Color.WHITE);
             promptFont.draw(game.batch, KITCHEN_PROMPT,
                 (Main.WORLD_WIDTH - promptLayout.width) / 2f, 46f);
+            drawKitchenPhone();
         }
+        if (isWakeDialogueVisible()) drawWakeDialogue();
 
         if (transitioning) {
             float alpha = transitionTime <= TRANSITION_HALF_TIME
@@ -247,9 +311,13 @@ public class GameScreen extends ScreenAdapter {
                 transitionSwitched = true;
                 inKitchen = transitionToKitchen;
                 roomAnimationTime = 0f;
+                roomLoadedTime = 0f;
                 updateRoomBounds();
-                if (inKitchen) placePlayerAtRoomStart();
-                else placePlayerNearBedroomExit();
+                if (inKitchen) {
+                    placePlayerAtRoomStart();
+                } else {
+                    placePlayerNearBedroomExit();
+                }
                 saveProgress();
             }
             if (transitionTime >= TRANSITION_HALF_TIME * 2f) {
@@ -260,10 +328,31 @@ public class GameScreen extends ScreenAdapter {
             return;
         }
 
+        // paisa-isang texture kada frame ang laban, kaya hindi na humihinto ang kusina
+        roomLoadedTime += delta;
+        if (inKitchen && austineBattle == null && roomLoadedTime >= AUSTINE_LOAD_DELAY
+            && AustineBossBattle.preloadStep()) {
+            prepareAustineBattle();
+        }
+
+        updateWakeDialogue(delta);
+
+        if (inKitchen) {
+            kitchenTime += delta;
+            if (kitchenTime >= PHONE_RING_DELAY && !phoneAnswered) {
+                phoneRingTime += delta;
+                if (tryAnswerPhone()) return;
+            }
+        }
+
         if (inKitchen && !battleTransitionStarted
             && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             battleTransitionStarted = true;
-            game.transitionTo(new AustineBossBattle(game, saveSlot, "FOOL", playSeconds));
+            prepareAustineBattle();
+            austineBattle.setSavedPlaySeconds(playSeconds);
+            AustineBossBattle nextBattle = austineBattle;
+            austineBattle = null;
+            game.transitionToImmediately(nextBattle);
             return;
         }
 
@@ -274,6 +363,104 @@ public class GameScreen extends ScreenAdapter {
         } else if (inKitchen && isAtKitchenHallway()) {
             beginRoomTransition(false);
         }
+    }
+
+    private boolean isWakeDialogueVisible() {
+        return startBesideBed && !inKitchen && wakeDialogueIndex >= 0
+            && wakeDialogueIndex < WAKE_DIALOGUE.length;
+    }
+
+    private void updateWakeDialogue(float delta) {
+        if (!isWakeDialogueVisible()) return;
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
+            || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+            || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            advanceWakeDialogue();
+        }
+        if (isWakeDialogueVisible()) dialogueElapsed += delta;
+    }
+
+    private void advanceWakeDialogue() {
+        String message = WAKE_DIALOGUE[wakeDialogueIndex];
+        int visibleCharacters = Math.min(message.length(),
+            (int) (dialogueElapsed * DIALOGUE_CHARACTERS_PER_SECOND));
+        if (visibleCharacters < message.length()) {
+            dialogueElapsed = message.length() / DIALOGUE_CHARACTERS_PER_SECOND;
+        } else {
+            wakeDialogueIndex++;
+            dialogueElapsed = 0f;
+        }
+    }
+
+    private void drawWakeDialogue() {
+        float panelWidth = Math.min(Main.WORLD_WIDTH - 64f, roomWidth + 180f);
+        float panelX = roomX + (roomWidth - panelWidth) / 2f;
+        float panelY = Math.max(24f, roomY - 18f);
+        float panelHeight = 150f;
+        float border = 4f;
+
+        game.batch.setColor(Color.WHITE);
+        game.batch.draw(transitionPixel, panelX, panelY, panelWidth, panelHeight);
+        game.batch.setColor(0.12f, 0.10f, 0.14f, 1f);
+        game.batch.draw(transitionPixel, panelX + border, panelY + border,
+            panelWidth - border * 2f, panelHeight - border * 2f);
+        game.batch.setColor(0.035f, 0.035f, 0.055f, 0.97f);
+        game.batch.draw(transitionPixel, panelX + border * 2f, panelY + border * 2f,
+            panelWidth - border * 4f, panelHeight - border * 4f);
+        game.batch.setColor(Color.WHITE);
+
+        dialogueFont.getData().setScale(roomScale);
+        dialogueFont.setColor(0.96f, 0.94f, 0.88f, 1f);
+        String message = WAKE_DIALOGUE[wakeDialogueIndex];
+        int visibleCharacters = Math.min(message.length(),
+            (int) (dialogueElapsed * DIALOGUE_CHARACTERS_PER_SECOND));
+        dialogueFont.draw(game.batch, message.substring(0, visibleCharacters),
+            panelX + 24f, panelY + panelHeight - 42f);
+
+        String prompt = "SPACE / ENTER / CLICK";
+        dialogueFont.getData().setScale(0.5f * roomScale);
+        dialogueLayout.setText(dialogueFont, prompt);
+        dialogueFont.draw(game.batch, prompt,
+            panelX + panelWidth - dialogueLayout.width - 20f,
+            panelY + 22f);
+        dialogueFont.setColor(Color.WHITE);
+        dialogueFont.getData().setScale(1f);
+        game.batch.setColor(Color.WHITE);
+    }
+
+    private void drawKitchenPhone() {
+        boolean ringing = kitchenTime >= PHONE_RING_DELAY && !phoneAnswered;
+        if (!ringing && !phoneAnswered) return;
+
+        float phoneX = Main.WORLD_WIDTH - PHONE_SIZE - 24f;
+        float phoneY = 24f;
+        TextureRegion frame = phoneRingingAnimation.getKeyFrame(phoneRingTime, true);
+        if (phoneAnswered) frame = phoneRingingAnimation.getKeyFrame(0f);
+        game.batch.draw(frame, phoneX, phoneY, PHONE_SIZE, PHONE_SIZE);
+
+        String label = ringing ? PHONE_PROMPT : PHONE_ANSWERED_TEXT;
+        promptFont.getData().setScale(0.8f);
+        promptLayout.setText(promptFont, label);
+        promptFont.draw(game.batch, label,
+            phoneX + (PHONE_SIZE - promptLayout.width) / 2f, phoneY + PHONE_SIZE + 12f);
+        promptFont.getData().setScale(1.6f);
+        promptLayout.setText(promptFont, KITCHEN_PROMPT);
+    }
+
+    private boolean tryAnswerPhone() {
+        if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) return false;
+
+        phoneClickPosition.set(Gdx.input.getX(), Gdx.input.getY());
+        viewport.unproject(phoneClickPosition);
+        float phoneX = Main.WORLD_WIDTH - PHONE_SIZE - 24f;
+        float phoneY = 24f;
+        Rectangle phoneBounds = new Rectangle(phoneX + PHONE_SIZE * 0.1f,
+            phoneY + PHONE_SIZE * 0.16f, PHONE_SIZE * 0.8f, PHONE_SIZE * 0.72f);
+        if (!phoneBounds.contains(phoneClickPosition)) return false;
+
+        phoneAnswered = true;
+        return true;
     }
 
     private void handleInput(float delta) {
@@ -295,9 +482,8 @@ public class GameScreen extends ScreenAdapter {
 
         if (!movement.isZero()) {
             movement.nor();
-            float playerScale = inKitchen ? KITCHEN_PLAYER_SCALE : 1f;
-            float playerWidth = PLAYER_WIDTH * playerScale;
-            float playerHeight = PLAYER_HEIGHT * playerScale;
+            float playerWidth = getPlayerWidth();
+            float playerHeight = getPlayerHeight();
             float nextX = MathUtils.clamp(playerX + movement.x * PLAYER_SPEED * delta,
                 roomX + playerWidth / 2f, roomX + roomWidth - playerWidth / 2f);
             if (!collidesAt(nextX, playerY)) playerX = nextX;
@@ -338,6 +524,10 @@ public class GameScreen extends ScreenAdapter {
             Texture frame = kitchenFrames[0];
             playerX = roomX + 185f * roomScale;
             playerY = roomY + (frame.getHeight() - 280f) * roomScale;
+        } else if (startBesideBed) {
+            Texture frame = bedroomFrames[0];
+            playerX = roomX + 219f * roomScale;
+            playerY = roomY + (frame.getHeight() - 338f) * roomScale;
         } else {
             playerX = roomX + roomWidth * 0.5f;
             playerY = roomY + roomHeight * 0.27f;
@@ -362,8 +552,8 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private boolean collidesAt(float x, float y) {
-        float halfWidth = PLAYER_WIDTH * 0.2f;
-        float depth = PLAYER_HEIGHT * 0.18f;
+        float halfWidth = getPlayerWidth() * 0.2f;
+        float depth = getPlayerHeight() * 0.18f;
         float left = x - halfWidth;
         float right = x + halfWidth;
         float bottom = y + 3f;
@@ -377,10 +567,24 @@ public class GameScreen extends ScreenAdapter {
         return false;
     }
 
+    private float getPlayerWidth() {
+        return inKitchen ? PLAYER_WIDTH * KITCHEN_PLAYER_SCALE : BEDROOM_PLAYER_WIDTH;
+    }
+
+    private float getPlayerHeight() {
+        return inKitchen ? PLAYER_HEIGHT * KITCHEN_PLAYER_SCALE : BEDROOM_PLAYER_HEIGHT;
+    }
+
     private void beginRoomTransition(boolean toKitchen) {
         transitionToKitchen = toKitchen;
         transitioning = true;
         transitionTime = 0f;
+    }
+
+    private void prepareAustineBattle() {
+        if (austineBattle == null) {
+            austineBattle = new AustineBossBattle(game, saveSlot, "FOOL", playSeconds);
+        }
     }
 
     private void saveProgress() {
@@ -404,9 +608,13 @@ public class GameScreen extends ScreenAdapter {
     public void dispose() {
         for (Texture frame : bedroomFrames) frame.dispose();
         for (Texture frame : kitchenFrames) frame.dispose();
+        phoneRingingTexture.dispose();
         for (Texture texture : playerTextures) texture.dispose();
+        if (austineBattle != null) austineBattle.dispose();
         promptFont.dispose();
+        dialogueFont.dispose();
         playerShadow.dispose();
         transitionPixel.dispose();
+        AustineBossBattle.releasePreload();
     }
 }

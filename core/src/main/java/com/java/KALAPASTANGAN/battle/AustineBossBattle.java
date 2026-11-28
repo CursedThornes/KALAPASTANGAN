@@ -62,6 +62,20 @@ public class AustineBossBattle extends ScreenAdapter {
     private static final String[] CHOICE_CARD_RANKS = { "JACK", "KING", "QUEEN" };
     private static final String[] TAROT_CARD_NAMES = { "FOOL", "MAGICIAN", "HIGHPRIEST", "EMPRESS", "DEATH" };
 
+    // mga texture ng laban. hinahati-hati ang pag-load para walang mahabang hintuan
+    private static final String BACKGROUND_TEXTURE = "Images/Backgrounds/Gameplay/BackgroundTest.png";
+    private static final String TOP_LINE_TEXTURE = "Images/UI/Menu/TOPLINE1.png";
+    private static final String CHOICE_INDICATOR_TEXTURE =
+        "Images/UI/ChoiceIndicator/TarotCardIndicator.png";
+    private static final String CHOICE_CARD_BACK_TEXTURE = "Images/Cards/Choice/BackCards.png";
+    private static final String SPRITE_FOLDER = "Images/Characters/AUSTINE/Sprites/";
+    private static final String TAROT_FOLDER = "Images/Cards/Tarot/";
+    private static final String CHOICE_FOLDER = "Images/Cards/Choice/";
+    private static final String[] PRELOAD_PATHS = buildPreloadPaths();
+    // dito muna nakatago ang mga na-load, kinukuha na lang ng konstruktor
+    private static final Map<String, Texture> PRELOADED_TEXTURES = new HashMap<>();
+    private static int preloadCursor;
+
     // tuning
     private static final float TEXT_SPEED = 42f;
     private static final float SHAKE_TIME = 0.45f;
@@ -277,27 +291,27 @@ public class AustineBossBattle extends ScreenAdapter {
         this.saveSlot = saveSlot;
         this.savedPlaySeconds = Math.max(0f, playSeconds);
 
-        background = loadTexture("Images/Backgrounds/Gameplay/BackgroundTest.png");
-        topLine = loadTexture("Images/UI/Menu/TOPLINE1.png");
+        background = loadTexture(BACKGROUND_TEXTURE);
+        topLine = loadTexture(TOP_LINE_TEXTURE);
         topLineRegion = new TextureRegion(topLine, 8, 151, 650, 47);
-        choiceIndicator = loadTexture("Images/UI/ChoiceIndicator/TarotCardIndicator.png");
-        choiceCardBack = loadTexture("Images/Cards/Choice/BackCards.png");
+        choiceIndicator = loadTexture(CHOICE_INDICATOR_TEXTURE);
+        choiceCardBack = loadTexture(CHOICE_CARD_BACK_TEXTURE);
         grain = MenuTextures.grain(GRAIN_SIZE);
         vignette = MenuTextures.vignette();
 
         // isang folder kada character: Images/Characters/<NAME>/{Sprites,Portraits}
-        sprites.put("normal", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_bandageOff.png"));
-        sprites.put("bandageoff", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_bandageOff.png"));
-        sprites.put("screaming", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_screaming.png"));
+        sprites.put("normal", loadTexture(SPRITE_FOLDER + "Austine_bandageOff.png"));
+        sprites.put("bandageoff", loadTexture(SPRITE_FOLDER + "Austine_bandageOff.png"));
+        sprites.put("screaming", loadTexture(SPRITE_FOLDER + "Austine_screaming.png"));
         sprites.put("screaming_bandageoff",
-            loadTexture("Images/Characters/AUSTINE/Sprites/Austine_Screaming_bandageOff.png"));
-        sprites.put("angry", loadTexture("Images/Characters/AUSTINE/Sprites/Austine_Angry.png"));
+            loadTexture(SPRITE_FOLDER + "Austine_Screaming_bandageOff.png"));
+        sprites.put("angry", loadTexture(SPRITE_FOLDER + "Austine_Angry.png"));
 
         for (String name : TAROT_CARD_NAMES) {
-            cardTex.put(name, loadTexture("Images/Cards/Tarot/" + name + ".jpg"));
+            cardTex.put(name, loadTexture(TAROT_FOLDER + name + ".jpg"));
         }
         for (String rank : CHOICE_CARD_RANKS) {
-            cardTex.put(rank, loadTexture("Images/Cards/Choice/" + rank + ".png"));
+            cardTex.put(rank, loadTexture(CHOICE_FOLDER + rank + ".png"));
         }
 
         Pixmap pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
@@ -376,6 +390,10 @@ public class AustineBossBattle extends ScreenAdapter {
         shownExpression = runner.expression();
     }
 
+    public void setSavedPlaySeconds(float playSeconds) {
+        savedPlaySeconds = Math.max(0f, playSeconds);
+    }
+
     private ShaderProgram createMonoShader() {
         boolean previousPedantic = ShaderProgram.pedantic;
         ShaderProgram shader;
@@ -392,7 +410,47 @@ public class AustineBossBattle extends ScreenAdapter {
         return null;
     }
 
+    private static String[] buildPreloadPaths() {
+        List<String> paths = new ArrayList<>();
+        paths.add(BACKGROUND_TEXTURE);
+        paths.add(TOP_LINE_TEXTURE);
+        paths.add(CHOICE_INDICATOR_TEXTURE);
+        paths.add(CHOICE_CARD_BACK_TEXTURE);
+        paths.add(SPRITE_FOLDER + "Austine_bandageOff.png");
+        paths.add(SPRITE_FOLDER + "Austine_screaming.png");
+        paths.add(SPRITE_FOLDER + "Austine_Screaming_bandageOff.png");
+        paths.add(SPRITE_FOLDER + "Austine_Angry.png");
+        for (String name : TAROT_CARD_NAMES) paths.add(TAROT_FOLDER + name + ".jpg");
+        for (String rank : CHOICE_CARD_RANKS) paths.add(CHOICE_FOLDER + rank + ".png");
+        return paths.toArray(new String[0]);
+    }
+
+    /**
+     * Isang texture kada tawag: sa halip na isang bagsakang load na humihinto sa
+     * screen, paisa-isa itong binubuo kada frame. true kapag tapos na lahat.
+     */
+    public static boolean preloadStep() {
+        if (preloadCursor >= PRELOAD_PATHS.length) return true;
+        String path = PRELOAD_PATHS[preloadCursor++];
+        if (!PRELOADED_TEXTURES.containsKey(path)) {
+            PRELOADED_TEXTURES.put(path, createTexture(path));
+        }
+        return preloadCursor >= PRELOAD_PATHS.length;
+    }
+
+    /** Pakawalan ang mga na-preload na hindi pa nagamit, tuwing lalabas ng gameplay. */
+    public static void releasePreload() {
+        for (Texture texture : PRELOADED_TEXTURES.values()) texture.dispose();
+        PRELOADED_TEXTURES.clear();
+        preloadCursor = 0;
+    }
+
     private Texture loadTexture(String path) {
+        Texture preloaded = PRELOADED_TEXTURES.remove(path);
+        return preloaded != null ? preloaded : createTexture(path);
+    }
+
+    private static Texture createTexture(String path) {
         Texture t = new Texture(Gdx.files.internal(path), true);
         t.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
         return t;
@@ -2003,11 +2061,12 @@ public class AustineBossBattle extends ScreenAdapter {
             fadeOut = Math.min(1f, fadeOut + delta / 0.2f);
             if (fadeOut >= 1f && !transitioned) {
                 transitioned = true;
+                // fadeOut ay 1 na dito, itim na ang screen bago lumipat
                 if (leavingToLuna) {
-                    game.transitionTo(new LunaBossBattle(game, () ->
-                        game.transitionTo(new MenuScreen(game)), saveSlot, savedPlaySeconds));
+                    game.transitionFromBlack(new LunaBossBattle(game, () ->
+                        game.transitionFromBlack(new MenuScreen(game)), saveSlot, savedPlaySeconds));
                 } else {
-                    game.transitionTo(new MenuScreen(game));
+                    game.transitionFromBlack(new MenuScreen(game));
                 }
             }
         }

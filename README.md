@@ -14,7 +14,9 @@ Run the core tests with `.\gradlew.bat :core:test`.
 
 ## Getting started
 
-Choose **New Game** to watch the intro cutscene and bedroom sequence before entering the pixel map. Move with **WASD** or the arrow keys.
+Choose **New Game** to watch the intro cutscene and bedroom wake-up sequence before entering the pixel map. Press **Space** during the placeholder cutscene to skip ahead to the wake-up. After the animation, press **Space**, **Enter**, or click to reveal and advance each dialogue box. You can still move with **WASD** or the arrow keys while the boxes are visible.
+
+After 20 seconds in the kitchen, the phone rings at the bottom-right of the screen. Click it to answer.
 
 In dialogue, press **Space**, **Enter**, or click to continue. Use **W/S** or the arrow keys to navigate choices; press **Enter** or click to select.
 

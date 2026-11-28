@@ -236,6 +236,13 @@ public class MenuScreen extends ScreenAdapter {
             reading.release();
             return true;
         }
+
+        @Override
+        public boolean scrolled(float amountX, float amountY) {
+            if (!reading.isCreditsActive()) return false;
+            reading.scrollCredits(amountY);
+            return true;
+        }
     };
     private final Matrix4 beatTransform = new Matrix4();
     private final float[] geo = new float[5]; // cx, cy, w, h, rotation of one fan card
@@ -891,19 +898,21 @@ public class MenuScreen extends ScreenAdapter {
         if (chosen == CONTINUE) {
             GameSaveSlots.Slot slot = GameSaveSlots.load(activeSaveSlot);
             if (slot.chapter.equals("BEDROOM") || slot.chapter.equals("KITCHEN")) {
-                game.transitionTo(new GameScreen(game, activeSaveSlot, slot.playSeconds,
+                // itim na ang menu dito, kaya deretso na sa papasok na fade
+                game.transitionFromBlack(new GameScreen(game, activeSaveSlot, slot.playSeconds,
                     slot.chapter.equals("KITCHEN")));
             } else if (slot.chapter.equals("LUNA")) {
-                game.transitionTo(new CutscenePlaceholderScreen(game,
+                game.transitionFromBlack(new CutscenePlaceholderScreen(game,
                     new LunaBossBattle(game,
-                        () -> game.transitionTo(new MenuScreen(game)), activeSaveSlot, slot.playSeconds)));
+                        () -> game.transitionFromBlack(new MenuScreen(game)),
+                        activeSaveSlot, slot.playSeconds)));
             } else {
-                game.transitionTo(new CutscenePlaceholderScreen(game,
+                game.transitionFromBlack(new CutscenePlaceholderScreen(game,
                     new AustineBossBattle(game, activeSaveSlot, slot.chapter, slot.playSeconds)));
             }
         } else if (chosen == NEW_GAME) {
-            game.transitionTo(new CutscenePlaceholderScreen(game,
-                new GameScreen(game, activeSaveSlot, 0f, false)));
+            game.transitionFromBlack(new CutscenePlaceholderScreen(game,
+                new GameScreen(game, activeSaveSlot, 0f, false, true)));
         } else if (chosen == EXIT) Gdx.app.exit();
     }
 
@@ -1086,7 +1095,7 @@ public class MenuScreen extends ScreenAdapter {
         drawFan(b, t);
         if (chosen < 0) drawLabel(b);
 
-        reading.draw(b);
+        reading.draw(b, camera);
 
         b.setColor(1f, 1f, 1f, 0.35f);
         b.draw(grain, visX, visY, visW, visH, grainU, grainV,
