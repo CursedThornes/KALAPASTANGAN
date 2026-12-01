@@ -5,6 +5,8 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.audio.Music;
+import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
@@ -17,15 +19,18 @@ import com.badlogic.gdx.video.VideoPlayerCreator;
 import com.java.KALAPASTANGAN.GameScreen;
 import com.java.KALAPASTANGAN.GameSettings;
 import com.java.KALAPASTANGAN.Main;
-import com.java.KALAPASTANGAN.battle.AustineBossBattle;
 
 import java.io.FileNotFoundException;
 
 public final class CutscenePlaceholderScreen extends ScreenAdapter {
-    private static final String VIDEO_PATH = "CutScene/Placeholder.mp4";
+    private static final String VIDEO_PATH = "CutScene/FULLCUTSCENE.webm";
+    private static final String AUDIO_PATH = "CutScene/FULLCUTSCENE_AUDIO.ogg";
     private static final String WAKE_ANIMATION_PATH = "WakeUpAnim/WakeUpAnimation.webm";
+    private static final String WAKE_ALARM_SFX_PATH = "Audio/SFX/Menu/clock-tick.wav";
     private static final float ROOM_SCALE = 0.88f;
-    private static final float WAKE_ANIMATION_MAX_DURATION = 5.2f;
+    private static final float WAKE_ANIMATION_MAX_DURATION = 16f;
+    private static final float WAKE_ALARM_DELAY = 1.25f;
+    private static final int PRELOAD_FRAME_INTERVAL = 2;
     // oras bago pakawalan ang video player ng cutscene, para hindi na ito buhatin pagpasok sa gameplay
     private static final float VIDEO_RELEASE_TIME = 0.4f;
 
@@ -36,18 +41,25 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
     private final Viewport wakeViewport = new FitViewport(Main.WORLD_WIDTH, Main.WORLD_HEIGHT, camera);
     private VideoPlayer videoPlayer;
     private final VideoPlayer wakeAnimationPlayer;
+    private final Music cutsceneAudio;
+    private final Sound wakeAlarmSfx;
     private volatile boolean videoCompleted;
     private volatile boolean wakeAnimationCompleted;
     private Texture wakeTransitionFallback;
     private float wakeElapsed;
+    private int preloadFrame;
     private boolean showingWakeAnimation;
     private boolean transitionStarted;
+    private boolean cutsceneAudioPausedForLifecycle;
+    private boolean wakeAlarmPlayed;
 
     public CutscenePlaceholderScreen(Main game, Screen nextScreen) {
         this.game = game;
         this.nextScreen = nextScreen;
         videoPlayer = loadCutsceneVideo();
         wakeAnimationPlayer = loadWakeAnimationVideo();
+        cutsceneAudio = loadCutsceneAudio();
+        wakeAlarmSfx = loadWakeAlarmSfx();
         wakeAnimationPlayer.setLooping(false);
         wakeAnimationPlayer.setOnCompletionListener(completedFile -> wakeAnimationCompleted = true);
         wakeAnimationPlayer.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -60,11 +72,13 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
             startWakeAnimation();
         } else {
             videoPlayer.play();
+            if (cutsceneAudio != null) cutsceneAudio.play();
         }
     }
 
     @Override
     public void render(float delta) {
+        float frameDelta = Math.max(0f, Math.min(delta, 0.05f));
         boolean spacePressed = Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
         if (!showingWakeAnimation && spacePressed) {
             startWakeAnimation();
@@ -72,7 +86,13 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
 
         if (showingWakeAnimation) {
             wakeAnimationPlayer.update();
-            wakeElapsed += delta;
+            wakeElapsed += frameDelta;
+            if (!wakeAlarmPlayed && wakeElapsed >= WAKE_ALARM_DELAY) {
+                wakeAlarmPlayed = true;
+                if (wakeAlarmSfx != null) {
+                    wakeAlarmSfx.play(GameSettings.sfxVolume() * 0.5f);
+                }
+            }
             releaseCutsceneVideo();
         } else {
             videoPlayer.update();
@@ -96,11 +116,9 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
         if (videoTexture != null) {
             float screenWidth = activeViewport.getWorldWidth();
             float screenHeight = activeViewport.getWorldHeight();
-            float scale = showingWakeAnimation
-                ? Math.min(Main.WORLD_WIDTH / videoTexture.getWidth(),
-                    Main.WORLD_HEIGHT / videoTexture.getHeight()) * ROOM_SCALE
-                : Math.min(screenWidth / videoTexture.getWidth(),
-                    screenHeight / videoTexture.getHeight());
+            float scale = Math.min(screenWidth / videoTexture.getWidth(),
+                screenHeight / videoTexture.getHeight());
+            if (showingWakeAnimation) scale *= ROOM_SCALE;
             float width = videoTexture.getWidth() * scale;
             float height = videoTexture.getHeight() * scale;
             game.batch.draw(videoTexture, (screenWidth - width) / 2f,
@@ -115,10 +133,37 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
         }
     }
 
-    // paisa-isa lang ang texture ng susunod na screen kada frame, habang may video pa
+    @Override
+    public void pause() {
+        if (wakeAlarmSfx != null) wakeAlarmSfx.pause();
+        if (showingWakeAnimation) {
+            wakeAnimationPlayer.pause();
+        } else if (videoPlayer != null) {
+            videoPlayer.pause();
+            cutsceneAudioPausedForLifecycle = cutsceneAudio != null && cutsceneAudio.isPlaying();
+            if (cutsceneAudioPausedForLifecycle) cutsceneAudio.pause();
+        }
+    }
+
+    @Override
+    public void resume() {
+        if (wakeAlarmSfx != null) wakeAlarmSfx.resume();
+        if (showingWakeAnimation) {
+            wakeAnimationPlayer.resume();
+        } else if (videoPlayer != null) {
+            videoPlayer.resume();
+            if (cutsceneAudioPausedForLifecycle) cutsceneAudio.play();
+            cutsceneAudioPausedForLifecycle = false;
+        }
+    }
+
+    // habang may video pa, dito na dinedecode sa background ang mga texture ng
+    // kwarto/kusina at ng laban, para walang hintuan pagpasok sa gameplay
     private void preloadNextScreenTextures() {
         if (nextScreen instanceof GameScreen) {
-            AustineBossBattle.preloadStep();
+            if (preloadFrame++ % PRELOAD_FRAME_INTERVAL == 0) {
+                ((GameScreen) nextScreen).preloadBattleScreen();
+            }
         }
     }
 
@@ -136,8 +181,33 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
         if (showingWakeAnimation) return;
         wakeTransitionFallback = videoPlayer == null ? null : videoPlayer.getTexture();
         showingWakeAnimation = true;
+        wakeElapsed = 0f;
+        wakeAlarmPlayed = false;
         if (videoPlayer != null) videoPlayer.pause();
+        if (cutsceneAudio != null) cutsceneAudio.pause();
+        cutsceneAudioPausedForLifecycle = false;
         wakeAnimationPlayer.play();
+    }
+
+    private Sound loadWakeAlarmSfx() {
+        FileHandle file = Gdx.files.internal(WAKE_ALARM_SFX_PATH);
+        if (!file.exists()) {
+            Gdx.app.error("Cutscene", "Wake-up alarm sound missing: " + file.path());
+            return null;
+        }
+        return Gdx.audio.newSound(file);
+    }
+
+    private Music loadCutsceneAudio() {
+        FileHandle file = Gdx.files.internal(AUDIO_PATH);
+        if (!file.exists()) {
+            Gdx.app.error("Cutscene", "Unable to find cutscene audio: " + file.path());
+            return null;
+        }
+        Music music = Gdx.audio.newMusic(file);
+        music.setLooping(false);
+        music.setVolume(GameSettings.music);
+        return music;
     }
 
     private VideoPlayer loadWakeAnimationVideo() {
@@ -197,11 +267,16 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
         Gdx.input.setInputProcessor(null);
         if (videoPlayer != null) videoPlayer.pause();
         if (wakeAnimationPlayer != null) wakeAnimationPlayer.pause();
+        if (cutsceneAudio != null) cutsceneAudio.pause();
+        if (wakeAlarmSfx != null) wakeAlarmSfx.stop();
+        cutsceneAudioPausedForLifecycle = false;
     }
 
     @Override
     public void dispose() {
         if (videoPlayer != null) videoPlayer.dispose();
         if (wakeAnimationPlayer != null) wakeAnimationPlayer.dispose();
+        if (cutsceneAudio != null) cutsceneAudio.dispose();
+        if (wakeAlarmSfx != null) wakeAlarmSfx.dispose();
     }
 }

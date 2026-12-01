@@ -25,11 +25,13 @@ public class WarningScreen extends ScreenAdapter {
     // Tweak these
     private static final float LOCK_TIME = 5f;     // seconds before "press any key" appears
     private static final float MENU_LOCK_TIME = 1f;  // wait when reopened from the menu
+    private static final float BETA_HOLD_TIME = 7f;
     private static final float FADE_IN = 0.8f;     // seconds to fade in from black
-    private static final float FADE_OUT = 0.5f;    // seconds to fade out after a key press
+    private static final float FADE_OUT = 0.5f;    // seconds to fade out before leaving the screen
     private static final float FLASH_SPEED = 1.2f; // prompt flashes per second
-    private static final float TEXT_LEFT = 60f;
+    private static final float TEXT_LEFT = 140f;
     private static final float TEXT_WIDTH = Main.WORLD_WIDTH - TEXT_LEFT * 2f;
+    private static final float BODY_TEXT_WIDTH = 900f;
 
     // grey ng title at prompt
     private static final Color GRAY = new Color(0.36f, 0.36f, 0.36f, 1f);
@@ -42,13 +44,14 @@ public class WarningScreen extends ScreenAdapter {
 
     // font sa assets, sukat sa world units (1280x720)
     private static final String REGULAR_FONT_PATH = "Fonts/Trajan Pro Regular.ttf";
-    private static final String PUNK_FONT_PATH = "Fonts/Helvetica Punk.ttf";
-    private static final int TITLE_SIZE = 82;
-    private static final int SUBTITLE_SIZE = 30;
-    private static final int BODY_SIZE = 34;
-    private static final int PROMPT_SIZE = 64;
-    private static final float TITLE_TOP_MARGIN = 55f;
-    private static final float PROMPT_BOTTOM_MARGIN = 125f;
+    private static final int TITLE_SIZE = 66;
+    private static final int SUBTITLE_SIZE = 26;
+    private static final int BODY_SIZE = 28;
+    private static final int PROMPT_SIZE = 34;
+    private static final float TITLE_SUBTITLE_GAP = 20f;
+    private static final float SUBTITLE_BODY_GAP = 34f;
+    private static final float CONTENT_CENTER_Y_FRACTION = 0.58f;
+    private static final float PROMPT_BOTTOM_MARGIN = 100f;
 
     // x3 para sharp sa 1080p/1440p. 1f kung tipid sa memory
     private static final float FONT_QUALITY = 2f;
@@ -56,11 +59,17 @@ public class WarningScreen extends ScreenAdapter {
     private static final String TITLE = "CONTENT WARNING";
     private static final String SUBTITLE = "PLEASE READ BEFORE PLAYING";
     private static final String BODY =
-        "KALAPASTANGAN is a fictional story that explores sensitive and emotionally difficult subjects.\n"
-        + "This game contains themes of bullying, emotional abuse, trauma, social isolation, "
-        + "psychological distress, and suicide.\n"
-        + "Some scenes and dialogue may be upsetting or uncomfortable. Player discretion is advised.\n"
+        "KALAPASTANGAN is a fictional story that explores sensitive and emotionally "
+        + "difficult subjects. This game contains themes of bullying, emotional abuse, "
+        + "trauma, social isolation, psychological distress, and suicide. Some scenes "
+        + "and dialogue may be upsetting or uncomfortable. Player discretion is advised. "
         + "Please take a break or stop playing if the experience becomes overwhelming.";
+    private static final String BETA_TITLE = "BETA DISCLAIMER";
+    private static final String BETA_SUBTITLE = "THIS GAME IS STILL IN DEVELOPMENT";
+    private static final String BETA_BODY =
+        "KALAPASTANGAN is currently in BETA and is not the finished game. "
+        + "After we submit it as our final project for the OOP subject, we will "
+        + "continue working on it until the game is finished.";
     private static final String PROMPT = "! PRESS ANY KEY TO CONTINUE !";
 
     // picture na naka-crop sa totoong laman
@@ -81,13 +90,17 @@ public class WarningScreen extends ScreenAdapter {
 
     // layout, isang beses lang
     private final float textX;
-    private final float titleY, subY, bodyY, promptY;
+    private final float bodyX;
+    private float warningTitleY, warningSubY, warningBodyY;
+    private float betaTitleY, betaSubY, betaBodyY;
+    private float promptY;
 
     // visible area, pwedeng lumaki sa 1280x720
     private float visX = 0f, visY = 0f, visW = Main.WORLD_WIDTH, visH = Main.WORLD_HEIGHT;
 
     private float time = 0f;
     private boolean leaving = false;
+    private boolean betaPage;
     private boolean transitionStarted = false;
     private float leaveTimer = 0f;
 
@@ -111,20 +124,30 @@ public class WarningScreen extends ScreenAdapter {
         bottomLeft = loadArt(BORDER_DIR + "LEFTBOTTOMWARNING.png");
         bottomRight = loadArt(BORDER_DIR + "RIGHTBOTTOMWARNING.png");
 
-        FreeTypeFontGenerator punkGenerator = new FreeTypeFontGenerator(Gdx.files.internal(PUNK_FONT_PATH));
-        titleFont = makeFont(punkGenerator, TITLE_SIZE, GRAY);
-        promptFont = makeFont(punkGenerator, PROMPT_SIZE, GRAY);
-        punkGenerator.dispose();
         FreeTypeFontGenerator regularGenerator = new FreeTypeFontGenerator(Gdx.files.internal(REGULAR_FONT_PATH));
+        titleFont = makeFont(regularGenerator, TITLE_SIZE, GRAY);
         subFont = makeFont(regularGenerator, SUBTITLE_SIZE, Color.WHITE);
         bodyFont = makeFont(regularGenerator, BODY_SIZE, Color.WHITE);
+        promptFont = makeFont(regularGenerator, PROMPT_SIZE, GRAY);
         regularGenerator.dispose();
 
         textX = TEXT_LEFT;
-        titleY = Main.WORLD_HEIGHT - TITLE_TOP_MARGIN;
-        subY = titleY - measure(titleFont, TITLE) - 24f;
-        bodyY = subY - measure(subFont, SUBTITLE) - 46f;
-        promptY = PROMPT_BOTTOM_MARGIN;
+        bodyX = TEXT_LEFT + (TEXT_WIDTH - BODY_TEXT_WIDTH) / 2f;
+        updateVisibleArea();
+        updateTextLayout();
+    }
+
+    private void updateTextLayout() {
+        float contentCenterY = visY + visH * CONTENT_CENTER_Y_FRACTION;
+        float[] warningLayout = layoutText(TITLE, SUBTITLE, BODY, contentCenterY);
+        warningTitleY = warningLayout[0];
+        warningSubY = warningLayout[1];
+        warningBodyY = warningLayout[2];
+        float[] betaLayout = layoutText(BETA_TITLE, BETA_SUBTITLE, BETA_BODY, contentCenterY);
+        betaTitleY = betaLayout[0];
+        betaSubY = betaLayout[1];
+        betaBodyY = betaLayout[2];
+        promptY = visY + PROMPT_BOTTOM_MARGIN;
     }
 
     // assets
@@ -186,10 +209,22 @@ public class WarningScreen extends ScreenAdapter {
         return font;
     }
 
-    private float measure(BitmapFont font, String text) {
+    private float measure(BitmapFont font, String text, float width, int alignment) {
         GlyphLayout layout = new GlyphLayout();
-        layout.setText(font, text, font.getColor(), TEXT_WIDTH, Align.center, true);
+        layout.setText(font, text, font.getColor(), width, alignment, true);
         return layout.height;
+    }
+
+    private float[] layoutText(String title, String subtitle, String body, float contentCenterY) {
+        float titleHeight = measure(titleFont, title, TEXT_WIDTH, Align.center);
+        float subtitleHeight = measure(subFont, subtitle, TEXT_WIDTH, Align.center);
+        float bodyHeight = measure(bodyFont, body, BODY_TEXT_WIDTH, Align.left);
+        float totalHeight = titleHeight + TITLE_SUBTITLE_GAP
+            + subtitleHeight + SUBTITLE_BODY_GAP + bodyHeight;
+        float titleY = contentCenterY + totalHeight / 2f;
+        float subtitleY = titleY - titleHeight - TITLE_SUBTITLE_GAP;
+        float bodyY = subtitleY - subtitleHeight - SUBTITLE_BODY_GAP;
+        return new float[] { titleY, subtitleY, bodyY };
     }
 
     // drawing helpers
@@ -229,7 +264,12 @@ public class WarningScreen extends ScreenAdapter {
 
     private boolean tryContinue(int keycode) {
         if (keycode == Input.Keys.F11) return false;       // F11 is handled by Main for the window mode
-        if (time < lockTime || leaving) return false;      // still locked
+        if (betaPage || time < lockTime || leaving) return betaPage;
+        if (!fromMenu && !betaPage) {
+            betaPage = true;
+            time = 0f;
+            return true;
+        }
         leaving = true;
         return true;
     }
@@ -238,6 +278,7 @@ public class WarningScreen extends ScreenAdapter {
     public void render(float delta) {
         delta = Math.min(delta, 0.05f);
         time += delta;
+        if (betaPage && time >= BETA_HOLD_TIME && !leaving) leaving = true;
         updateVisibleArea();
 
         float overlay; // 1 = fully black, 0 = fully visible
@@ -266,13 +307,18 @@ public class WarningScreen extends ScreenAdapter {
         drawCorner(bottomRight, true, false);
         game.batch.setColor(Color.WHITE);
 
-        titleFont.draw(game.batch, TITLE, textX, titleY, TEXT_WIDTH, Align.center, true);
-        subFont.draw(game.batch, SUBTITLE, textX, subY, TEXT_WIDTH, Align.center, true);
-        bodyFont.draw(game.batch, BODY, textX, bodyY, TEXT_WIDTH, Align.center, true);
+        String title = betaPage ? BETA_TITLE : TITLE;
+        String subtitle = betaPage ? BETA_SUBTITLE : SUBTITLE;
+        String body = betaPage ? BETA_BODY : BODY;
+        float titleY = betaPage ? betaTitleY : warningTitleY;
+        float subY = betaPage ? betaSubY : warningSubY;
+        float bodyY = betaPage ? betaBodyY : warningBodyY;
+        titleFont.draw(game.batch, title, textX, titleY, TEXT_WIDTH, Align.center, true);
+        subFont.draw(game.batch, subtitle, textX, subY, TEXT_WIDTH, Align.center, true);
+        bodyFont.draw(game.batch, body, bodyX, bodyY, BODY_TEXT_WIDTH, Align.left, true);
 
-        // prompt pagkalipas ng LOCK_TIME, tapos kumikislap
         float t = time - lockTime;
-        if (t >= 0f) {
+        if (!betaPage && t >= 0f) {
             float appear = MathUtils.clamp(t / 0.4f, 0f, 1f);
             float pulse = 0.5f - 0.5f * MathUtils.cos(t * MathUtils.PI2 * FLASH_SPEED);
             promptFont.setColor(GRAY.r, GRAY.g, GRAY.b, appear * (0.3f + 0.7f * pulse));
@@ -295,6 +341,7 @@ public class WarningScreen extends ScreenAdapter {
         camera.position.set(Main.WORLD_WIDTH / 2f, Main.WORLD_HEIGHT / 2f, 0f);
         camera.update();
         updateVisibleArea();
+        updateTextLayout();
     }
 
     @Override

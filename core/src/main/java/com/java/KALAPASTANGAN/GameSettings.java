@@ -12,7 +12,7 @@ public final class GameSettings {
     public static float textSpeed = 1f;
     // control sa laban: false = WASD, true = cursor
     public static boolean battleMouse;
-    // debug tools (phase-jump buttons P1-P3, F5-F7, god mode). on by default;
+    // debug point menu on U and battle phase shortcuts on F5-F8. on by default;
     // pass -Dkalapastangan.debug=false para mawala sa release build
     public static final boolean DEBUG = !"false".equalsIgnoreCase(System.getProperty("kalapastangan.debug"));
 

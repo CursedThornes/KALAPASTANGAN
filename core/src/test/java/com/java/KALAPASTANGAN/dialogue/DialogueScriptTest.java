@@ -230,6 +230,40 @@ public class DialogueScriptTest {
         assertTrue("script needs at least one choice", hasChoice(s));
     }
 
+    /** Kapitulo 2: LUNA chapter card, blangkong entablado muna, at linya ni Luna. */
+    @Test
+    public void lunaChapterScriptStartsAtItsChapter() throws IOException {
+        File file = new File("../assets/Dialogue/scene2.txt");
+        assertTrue("scene2.txt is required for Luna's chapter", file.exists());
+        DialogueScript script = DialogueScript.parse(
+            new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+
+        assertNotNull(script.labels.get("start"));
+
+        // Walang tauhan sa entablado sa simula: !expr none muna bago lumabas si Luna.
+        assertEquals(DialogueScript.Type.CHAPTER, script.nodes.get(0).type);
+        assertEquals(DialogueScript.Type.EXPR, script.nodes.get(1).type);
+        assertEquals("none", script.nodes.get(1).text);
+
+        DialogueRunner runner = new DialogueRunner(script);
+        runner.startAtChapter("LUNA");
+        assertEquals(DialogueScript.Type.CHAPTER, runner.current().type);
+        assertTrue(runner.current().text.startsWith("LUNA"));
+
+        boolean lunaSpeaks = false;
+        int lunaChoice = -1;
+        int lunaBattle = -1;
+        for (int i = 0; i < script.nodes.size(); i++) {
+            DialogueScript.Node n = script.nodes.get(i);
+            if (n.type == DialogueScript.Type.LINE && "LUNA".equals(n.speaker)) lunaSpeaks = true;
+            if (n.type == DialogueScript.Type.CHOICE) lunaChoice = i;
+            if (n.type == DialogueScript.Type.BATTLE && "luna".equals(n.text)) lunaBattle = i;
+        }
+        assertTrue("Luna has no lines in her own chapter", lunaSpeaks);
+        assertTrue("Luna's conversation needs card choices", lunaChoice >= 0);
+        assertTrue("Luna's battle must follow the conversation choices", lunaBattle > lunaChoice);
+    }
+
     private static boolean hasChoice(DialogueScript s) {
         for (DialogueScript.Node n : s.nodes) {
             if (n.type == DialogueScript.Type.CHOICE) return true;

@@ -1,8 +1,9 @@
 package com.java.KALAPASTANGAN;
-import com.java.KALAPASTANGAN.battle.AustineBossBattle;
-import com.java.KALAPASTANGAN.battle.LunaBossBattle;
+import com.java.KALAPASTANGAN.battle.BossBattleScreen;
 import com.java.KALAPASTANGAN.ui.WarningScreen;
 import com.java.KALAPASTANGAN.ui.MenuScreen;
+import com.java.KALAPASTANGAN.ui.CutscenePlaceholderScreen;
+import com.java.KALAPASTANGAN.ui.DebugPointMenuScreen;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
@@ -58,10 +59,8 @@ public class Main extends Game {
         // pause pag minimized
         if (current instanceof MenuScreen) {
             ((MenuScreen) current).pauseMusic();
-        } else if (current instanceof AustineBossBattle) {
-            ((AustineBossBattle) current).pauseMusic();
-        } else if (current instanceof LunaBossBattle) {
-            ((LunaBossBattle) current).pauseMusic();
+        } else if (current instanceof BossBattleScreen) {
+            ((BossBattleScreen) current).pauseMusic();
         }
     }
 
@@ -73,10 +72,8 @@ public class Main extends Game {
         // resume pag balik
         if (current instanceof MenuScreen) {
             ((MenuScreen) current).resumeMusic();
-        } else if (current instanceof AustineBossBattle) {
-            ((AustineBossBattle) current).resumeMusic();
-        } else if (current instanceof LunaBossBattle) {
-            ((LunaBossBattle) current).resumeMusic();
+        } else if (current instanceof BossBattleScreen) {
+            ((BossBattleScreen) current).resumeMusic();
         }
     }
 
@@ -142,6 +139,11 @@ public class Main extends Game {
 
     @Override
     public void render() {
+        // isang texture upload kada frame, kahit anong screen pa ang bukas:
+        // dati isa lang ang nagpapasa (ang battle preload), kaya natutulugan
+        // ang mga na-queue sa ibang screen at napipilitang mag-load nang sabay
+        TextureStream.pump();
+
         if (retiringScreen != null) {
             Screen retired = retiringScreen;
             retiringScreen = null;
@@ -150,6 +152,10 @@ public class Main extends Game {
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             setMaximized(!maximized);
+        }
+        if (GameSettings.DEBUG && Gdx.input.isKeyJustPressed(Input.Keys.U)
+            && transitionTarget == null && !(getScreen() instanceof DebugPointMenuScreen)) {
+            transitionTo(new DebugPointMenuScreen(this));
         }
 
         if (transitionTarget != null) {
@@ -184,6 +190,47 @@ public class Main extends Game {
                 transitionSwitched = false;
             }
         }
+    }
+
+    public void openDebugPoint(int point) {
+        if (!GameSettings.DEBUG) return;
+        Screen next;
+        switch (point) {
+            case 0:
+                next = new CutscenePlaceholderScreen(this,
+                    new GameScreen(this, -1, 0f, false, true));
+                break;
+            case 1:
+                next = new GameScreen(this, -1, 0f, false);
+                break;
+            case 2:
+                next = new GameScreen(this, -1, 0f, true);
+                break;
+            case 3:
+                next = new HallwayScreen(this, -1, 0f, null);
+                break;
+            case 4:
+            case 5:
+            case 6:
+                BossBattleScreen austine = new BossBattleScreen(this, -1, "FOOL", 0f);
+                austine.debugStartPhase(point - 3);
+                next = austine;
+                break;
+            case 7:
+                next = new SnowpathScreen(this, -1, 0f);
+                break;
+            case 8:
+                next = new BossBattleScreen(this, -1, "LUNA", 0f);
+                break;
+            case 9:
+                BossBattleScreen lunaBattle = new BossBattleScreen(this, -1, "FOOL", 0f);
+                lunaBattle.debugStartPhase(4);
+                next = lunaBattle;
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown debug point: " + point);
+        }
+        transitionTo(next);
     }
 
     @Override

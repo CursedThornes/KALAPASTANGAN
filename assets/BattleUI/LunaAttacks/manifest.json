@@ -1,0 +1,74 @@
+{
+  "knife_spin": {
+    "fps": 25.0,
+    "frames": 16,
+    "height": 64,
+    "width": 64
+  },
+  "knife_spin_x4": {
+    "fps": 25.0,
+    "frames": 16,
+    "height": 256,
+    "width": 256
+  },
+  "orb_idle": {
+    "fps": 10.0,
+    "frames": 8,
+    "height": 64,
+    "width": 64
+  },
+  "orb_idle_x4": {
+    "fps": 10.0,
+    "frames": 8,
+    "height": 256,
+    "width": 256
+  },
+  "orb_pop": {
+    "fps": 33.33,
+    "frames": 8,
+    "height": 64,
+    "width": 64
+  },
+  "orb_pop_x4": {
+    "fps": 33.33,
+    "frames": 8,
+    "height": 256,
+    "width": 256
+  },
+  "slash_arc": {
+    "fps": 20.0,
+    "frames": 10,
+    "height": 64,
+    "width": 64
+  },
+  "slash_arc_x4": {
+    "fps": 20.0,
+    "frames": 10,
+    "height": 256,
+    "width": 256
+  },
+  "spawn_flash": {
+    "fps": 33.33,
+    "frames": 8,
+    "height": 64,
+    "width": 64
+  },
+  "spawn_flash_x4": {
+    "fps": 33.33,
+    "frames": 8,
+    "height": 256,
+    "width": 256
+  },
+  "warning_line": {
+    "fps": 14.29,
+    "frames": 4,
+    "height": 64,
+    "width": 64
+  },
+  "warning_line_x4": {
+    "fps": 14.29,
+    "frames": 4,
+    "height": 256,
+    "width": 256
+  }
+}

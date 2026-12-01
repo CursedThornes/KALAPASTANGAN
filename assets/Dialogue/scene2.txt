@@ -1,0 +1,96 @@
+# KALAPASTANGAN - Chapter 2: Luna
+# Loaded by BossBattleScreen.LUNA_PRESENTATION after Austine's fight (spared or killed).
+# Empty speaker = narration. The card choices lead into !battle luna; after the fight,
+# !end returns to the menu.
+# Text effects: {shake}, {wave}, {red}, {gray}, {slow}, {wait=0.5}
+# Staging: !expr none = nobody on screen, !expr shadow = silhouette in the doorway,
+#          !expr luna = her sprite. She only appears once the scene mentions her.
+# Story rules: Mark is searching for Maria. Luna = Mark's past/trauma, Austine = his
+# insecurity about his looks. Never hint it's a dream. Luna never explains WHY he must
+# stop looking.
+
+[start]
+!chapter LUNA | Chapter 2 - The Girl at the Door
+!expr none
+: The hall was quiet now. Your hands were still shaking.
+: You pushed the heavy doors open. Cold air rushed in and bit at your face.
+: Outside, it was snowing. Thick, slow flakes that swallowed every sound.
+MARK: {shake}Maria!{/shake}
+: Your voice carried across the white yard and came back to you empty.
+MARK: Maria, are you out here?
+: Nothing. Only the wind, and the snow filling your footprints behind you.
+MARK: {gray}She has to be out here. She has to be.{/gray}
+: You walked toward the outer gate. Then you stopped.
+!expr shadow
+!shake
+: A girl stood in the doorway. Small. Still. Not shivering at all.
+: She was not blocking the door by accident. She was standing exactly in the middle of it.
+MARK: Hey. Sorry, I didn't see you there. Are you okay? You'll freeze out here.
+LUNA: {slow}...{/slow}
+: She did not move. Snow settled on her hair and shoulders, and she let it.
+MARK: I'm looking for someone. A girl named Maria. About my height, dark coat. Did she come through here?
+LUNA: {slow}Stop.{/slow}
+MARK: ...What?
+LUNA: {slow}Stop looking for Maria.{/slow}
+: Her voice was soft and flat, like a page being turned.
+MARK: Do you know her? Have you seen her?
+LUNA: {slow}I'm telling you to stop.{/slow}
+MARK: {shake}Then tell me where she is!{/shake}
+LUNA: That isn't what I said.
+!shake
+: Something glinted at her side. A knife, held loosely, almost gently, in her right hand.
+: Your breath caught. The blade was clean. That was somehow worse.
+MARK: {wave}Whoa. Okay. Put that down. I don't want any trouble. I just need to get past.{/wave}
+LUNA: You always say that.
+MARK: Always? We've never met.
+: She tilted her head, studying you the way you would study an old photograph.
+LUNA: You came out of the hall. You looked at him, and he said what he said to you.
+MARK: ...That voice. About how I look.
+LUNA: That was only a mirror, Mark. It was always loud, but it was never the heaviest thing you carry.
+MARK: How do you know my name?
+LUNA: {gray}I know where you left things.{/gray}
+!shake
+: The knife trembled once. Then it went still.
+MARK: Who are you?
+LUNA: Luna.
+LUNA: {slow}Remember it. You tend to forget.{/slow}
+!expr luna
+MARK: Luna... please. If you know anything about Maria, just tell me. I can't stop. I won't.
+LUNA: Then you'll keep walking, and it will keep snowing, and you will keep arriving at the same door.
+MARK: Why? Why do you want me to stop?
+: She did not answer. She looked at you for a long time, and her eyes were not angry. They were tired.
+LUNA: {gray}Please, Mark. Just stop.{/gray}
+MARK: {shake}Not until you tell me why!{/shake}
+!shake
+LUNA: ...I can't.
+LUNA: If I say it, you'll look at me the way you looked at him.
+: Somewhere beyond the gate, a piano began to play. Slow. Quiet. Almost kind.
+: Luna lifted the knife. Not at you. Not yet. She held it up like a conductor's baton.
+LUNA: {slow}Then we do it the hard way. One note at a time.{/slow}
+: The snow went still. Luna waited for your answer.
+* Ask what happened to Maria. -> ask_maria
+* Tell Luna you cannot stop. -> refuse
+* Lower your hands. -> lower_hands
+
+[ask_maria]
+MARK: If you know where Maria is, tell me.
+LUNA: I know what you are afraid you'll find.
+-> after_choice
+
+[refuse]
+MARK: I can't stop looking.
+LUNA: I know.
+-> after_choice
+
+[lower_hands]
+MARK: I don't want to hurt you.
+LUNA: You say that as if it changes what comes next.
+
+[after_choice]
+!shake
+LUNA: Don't look away. I won't be gentle, but I won't lie.
+!flash
+!shake
+: The doors behind you swung shut.
+!battle luna
+!end

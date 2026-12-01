@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1840" viewBox="0 0 1600 1840" role="img" aria-labelledby="title description">
+  <title id="title">KALAPASTANGAN intended story flow</title>
+  <desc id="description">The story proceeds from the bedroom and kitchen to the hallway and Austine, outside in the snow to Luna, then the planned staircase and Basilyo chapters. A decision branches into a good ending where Mark reunites with Maria but dies, or a bad ending where Mark kills the three and finds Maria dead from unknown injuries.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#334155"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 38px; font-weight: 700; }
+      .subtitle { font-size: 19px; fill: #475569; }
+      .node-title { font-size: 22px; font-weight: 700; }
+      .node-detail { font-size: 16px; fill: #475569; }
+      .tag { font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+      .arrow { fill: none; stroke: #334155; stroke-width: 3; marker-end: url(#arrow); }
+      .planned-arrow { fill: none; stroke: #7057a3; stroke-width: 3; stroke-dasharray: 9 7; marker-end: url(#arrow); }
+      .implemented { fill: #f0f7ff; stroke: #3478b8; stroke-width: 3; }
+      .planned { fill: #faf7ff; stroke: #7057a3; stroke-width: 3; stroke-dasharray: 10 7; }
+      .ending-good { fill: #effaf2; stroke: #378552; stroke-width: 3; stroke-dasharray: 10 7; }
+      .ending-bad { fill: #fff3f1; stroke: #bb5147; stroke-width: 3; stroke-dasharray: 10 7; }
+      .decision { fill: #fff9e9; stroke: #b5821c; stroke-width: 3; stroke-dasharray: 10 7; }
+      .legend { font-size: 15px; fill: #334155; }
+      .branch-label { font-size: 16px; font-weight: 700; }
+      .note { font-size: 15px; fill: #475569; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1840" fill="#ffffff"/>
+  <text x="800" y="62" text-anchor="middle" class="title">KALAPASTANGAN — Intended Story Flow</text>
+  <text x="800" y="98" text-anchor="middle" class="subtitle">Main route and ending branches, based on the creator’s description</text>
+
+  <line x1="400" y1="137" x2="465" y2="137" stroke="#3478b8" stroke-width="3"/>
+  <text x="477" y="142" class="legend">Current code reaches the Luna battle</text>
+  <line x1="825" y1="137" x2="890" y2="137" stroke="#7057a3" stroke-width="3" stroke-dasharray="9 7"/>
+  <text x="902" y="142" class="legend">Planned continuation / ending</text>
+
+  <!-- Main route connectors -->
+  <path class="arrow" d="M800 228 V258"/>
+  <path class="arrow" d="M800 328 V358"/>
+  <path class="arrow" d="M800 428 V458"/>
+  <path class="arrow" d="M800 528 V558"/>
+  <path class="arrow" d="M800 628 V658"/>
+  <path class="arrow" d="M800 728 V758"/>
+  <path class="planned-arrow" d="M800 828 V858"/>
+  <path class="planned-arrow" d="M800 928 V958"/>
+  <path class="planned-arrow" d="M800 1028 V1058"/>
+  <path class="planned-arrow" d="M800 1128 V1171"/>
+
+  <!-- Main route nodes -->
+  <g>
+    <rect x="440" y="158" width="720" height="70" rx="18" class="implemented"/>
+    <text x="800" y="188" text-anchor="middle" class="node-title">Start / New Game</text>
+    <text x="800" y="211" text-anchor="middle" class="node-detail">Content warning → menu → intro cutscene</text>
+  </g>
+  <g>
+    <rect x="440" y="258" width="720" height="70" rx="18" class="implemented"/>
+    <text x="800" y="288" text-anchor="middle" class="node-title">Bedroom</text>
+    <text x="800" y="311" text-anchor="middle" class="node-detail">Wake-up sequence and initial exploration</text>
+  </g>
+  <g>
+    <rect x="440" y="358" width="720" height="70" rx="18" class="implemented"/>
+    <text x="800" y="388" text-anchor="middle" class="node-title">Kitchen</text>
+    <text x="800" y="411" text-anchor="middle" class="node-detail">Explore, then proceed toward the hallway</text>
+  </g>
+  <g>
+    <rect x="440" y="458" width="720" height="70" rx="18" class="implemented"/>
+    <text x="800" y="488" text-anchor="middle" class="node-title">Hallway</text>
+    <text x="800" y="511" text-anchor="middle" class="node-detail">Dialogue and choices lead to the Austine confrontation</text>
+  </g>
+  <g>
+    <rect x="440" y="558" width="720" height="70" rx="18" class="implemented"/>
+    <text x="800" y="588" text-anchor="middle" class="node-title">Austine</text>
+    <text x="800" y="611" text-anchor="middle" class="node-detail">Three battle phases; choices and combat shape the outcome</text>
+  </g>
+  <g>
+    <rect x="440" y="658" width="720" height="70" rx="18" class="implemented"/>
+    <text x="800" y="688" text-anchor="middle" class="node-title">Outside in the Snow</text>
+    <text x="800" y="711" text-anchor="middle" class="node-detail">The story continues into Luna’s presentation</text>
+  </g>
+  <g>
+    <rect x="440" y="758" width="720" height="70" rx="18" class="implemented"/>
+    <text x="800" y="788" text-anchor="middle" class="node-title">Luna</text>
+    <text x="800" y="811" text-anchor="middle" class="node-detail">Dialogue choices → Phase 4 arena battle</text>
+  </g>
+  <g>
+    <rect x="440" y="858" width="720" height="70" rx="18" class="planned"/>
+    <text x="800" y="888" text-anchor="middle" class="node-title">Stairs</text>
+    <text x="800" y="911" text-anchor="middle" class="node-detail">Planned story continuation after Luna</text>
+  </g>
+  <g>
+    <rect x="440" y="958" width="720" height="70" rx="18" class="planned"/>
+    <text x="800" y="988" text-anchor="middle" class="node-title">Basilyo</text>
+    <text x="800" y="1011" text-anchor="middle" class="node-detail">Planned encounter / story section</text>
+  </g>
+  <g>
+    <path d="M800 1058 L940 1100 L800 1142 L660 1100 Z" class="decision"/>
+    <text x="800" y="1095" text-anchor="middle" class="node-title">Which ending path?</text>
+    <text x="800" y="1118" text-anchor="middle" class="node-detail">Based on whether Mark hurts or kills the three</text>
+  </g>
+
+  <!-- Ending branch connectors -->
+  <path class="planned-arrow" d="M660 1100 H390 V1205"/>
+  <path class="planned-arrow" d="M940 1100 H1210 V1205"/>
+  <text x="492" y="1087" text-anchor="middle" class="branch-label" fill="#378552">Does not hurt them</text>
+  <text x="1108" y="1087" text-anchor="middle" class="branch-label" fill="#bb5147">Kills them</text>
+
+  <!-- Good ending -->
+  <g>
+    <rect x="90" y="1205" width="600" height="105" rx="18" class="ending-good"/>
+    <text x="390" y="1242" text-anchor="middle" class="node-title">Good ending path</text>
+    <text x="390" y="1270" text-anchor="middle" class="node-detail">Mark does not hurt Austine, Luna, or Basilyo</text>
+    <text x="390" y="1292" text-anchor="middle" class="node-detail">He reaches and reunites with Maria</text>
+  </g>
+  <path class="planned-arrow" d="M390 1310 V1350"/>
+  <g>
+    <rect x="150" y="1350" width="480" height="82" rx="18" class="ending-good"/>
+    <text x="390" y="1384" text-anchor="middle" class="node-title">Mark dies</text>
+    <text x="390" y="1408" text-anchor="middle" class="node-detail">Follows the reunion</text>
+  </g>
+  <path class="planned-arrow" d="M390 1432 V1470"/>
+  <g>
+    <rect x="190" y="1470" width="400" height="72" rx="18" class="ending-good"/>
+    <text x="390" y="1514" text-anchor="middle" class="node-title">GOOD ENDING</text>
+  </g>
+
+  <!-- Bad ending -->
+  <g>
+    <rect x="910" y="1205" width="600" height="105" rx="18" class="ending-bad"/>
+    <text x="1210" y="1242" text-anchor="middle" class="node-title">Bad ending path</text>
+    <text x="1210" y="1270" text-anchor="middle" class="node-detail">Mark kills Austine, Luna, and Basilyo</text>
+    <text x="1210" y="1292" text-anchor="middle" class="node-detail">He reaches Maria but finds her already dead</text>
+  </g>
+  <path class="planned-arrow" d="M1210 1310 V1350"/>
+  <g>
+    <rect x="970" y="1350" width="480" height="82" rx="18" class="ending-bad"/>
+    <text x="1210" y="1384" text-anchor="middle" class="node-title">Maria’s injuries are unexplained</text>
+    <text x="1210" y="1408" text-anchor="middle" class="node-detail">Mark finds her dead; cause is unknown</text>
+  </g>
+  <path class="planned-arrow" d="M1210 1432 V1470"/>
+  <g>
+    <rect x="1010" y="1470" width="400" height="72" rx="18" class="ending-bad"/>
+    <text x="1210" y="1514" text-anchor="middle" class="node-title">BAD ENDING</text>
+  </g>
+
+  <rect x="130" y="1610" width="1340" height="126" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="165" y="1647" class="node-title" font-size="18">Implementation note</text>
+  <text x="165" y="1677" class="note">The current source implements the bedroom/kitchen route, Austine’s three phases, and Luna’s presentation and battle.</text>
+  <text x="165" y="1703" class="note">After Luna’s battle, the current code returns to the menu. Stairs, Basilyo, Maria, and both endings are shown as planned story.</text>
+  <text x="165" y="1729" class="note">The exact gameplay rule that selects good versus bad ending has not been specified, so the chart labels it by the described harm/kill choice.</text>
+</svg>

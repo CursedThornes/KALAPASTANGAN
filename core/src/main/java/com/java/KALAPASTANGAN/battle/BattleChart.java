@@ -9,7 +9,7 @@ package com.java.KALAPASTANGAN.battle;
  * ALL times are seconds unless the name says otherwise; chart tables are in beats.
  */
 public final class BattleChart {
-    public static final int PHASE_ONE = 1, PHASE_TWO = 2, PHASE_THREE = 3;
+    public static final int PHASE_ONE = 1, PHASE_TWO = 2, PHASE_THREE = 3, PHASE_FOUR = 4;
 
     // ---- phase 1, 172 bpm ('LIYAB') ----------------------------------------------------------
     public static final float P1_BPM = 172f;
@@ -160,23 +160,80 @@ public final class BattleChart {
         {1.00f, 0.90f, 1.00f}, {0.34f, 0.22f, 0.49f}
     };
 
+    // ---- phase 4, Luna: 8th-note chart over the 76.65 BPM piano track -------------------------
+    public static final float P4_BPM = 153.3f;
+    public static final float P4_OFFSET = 0.48f;
+    public static final float P4_BEAT = 60f / P4_BPM;
+    public static final float P4_SONG_LEN = 258.5f;
+    public static final float P4_DRAIN_TIME = 7.72f;
+    public static final float P4_DROP_BEAT = (8f - P4_OFFSET) / P4_BEAT;
+    public static final float P4_DROP_TIME = P4_OFFSET + P4_DROP_BEAT * P4_BEAT;
+    // The starts/ends sit in the song's quieter passages; long gaps are menu/breather windows.
+    public static final float[][] P4_SEQ = {
+        {(8f - P4_OFFSET) / P4_BEAT, (40f - P4_OFFSET) / P4_BEAT},
+        {(64f - P4_OFFSET) / P4_BEAT, (90f - P4_OFFSET) / P4_BEAT},
+        {(96f - P4_OFFSET) / P4_BEAT, (115f - P4_OFFSET) / P4_BEAT},
+        {(120f - P4_OFFSET) / P4_BEAT, (136f - P4_OFFSET) / P4_BEAT},
+        {(144f - P4_OFFSET) / P4_BEAT, (179.5f - P4_OFFSET) / P4_BEAT},
+        {(184f - P4_OFFSET) / P4_BEAT, (211.5f - P4_OFFSET) / P4_BEAT},
+        {(216f - P4_OFFSET) / P4_BEAT, (248f - P4_OFFSET) / P4_BEAT}
+    };
+    public static final int[] P4_DIFFICULTY = { 1, 3, 4, 5, 8, 7, 6 };
+    public static final String[] P4_NAMES = {
+        "SNOWFALL", "PAPER MOON", "HOLLOW", "STILLNESS", "BLUE HOUR", "AFTERIMAGE", "THAW"
+    };
+    // {beat, intensity, cue}: 0 flicker, 1 slam, 2 drop
+    public static final float[] P4_CUES = {
+        P4_DROP_BEAT, 0.45f, 2,
+        (40f - P4_OFFSET) / P4_BEAT, 0.55f, 0,
+        (64f - P4_OFFSET) / P4_BEAT, 0.70f, 1,
+        (90f - P4_OFFSET) / P4_BEAT, 0.35f, 0,
+        (120f - P4_OFFSET) / P4_BEAT, 0.65f, 1,
+        (136f - P4_OFFSET) / P4_BEAT, 0.30f, 0,
+        (144f - P4_OFFSET) / P4_BEAT, 1f, 2,
+        (184f - P4_OFFSET) / P4_BEAT, 0.80f, 1,
+        (216f - P4_OFFSET) / P4_BEAT, 0.60f, 1,
+        (248f - P4_OFFSET) / P4_BEAT, 0.25f, 0,
+        (258f - P4_OFFSET) / P4_BEAT, 0.10f, 0
+    };
+    public static final float[] P4_SECT = {
+        0f, 0f, 7.9f, 0f, 8.1f, 0.08f, 18f, 0.20f, 32f, 0.55f, 39.9f, 0.65f,
+        40.1f, 0.04f, 47.8f, 0.02f, 48f, 0.04f, 63.8f, 0.25f, 64f, 0.78f,
+        88f, 0.86f, 89.8f, 0.70f, 90.1f, 0.10f, 95.8f, 0.08f, 96f, 0.20f,
+        112f, 0.30f, 119.8f, 0.18f, 120.1f, 0.70f, 127.8f, 0.78f, 128.1f, 0.25f,
+        135.8f, 0.06f, 136.1f, 0.03f, 143.8f, 0.01f, 144f, 1f, 176f, 0.94f,
+        183.8f, 0.78f, 184.1f, 0.84f, 200f, 0.88f, 215.8f, 0.82f, 216.1f, 0.72f,
+        236f, 0.92f, 247.8f, 0.40f, 248.1f, 0.18f, 258.5f, 0f
+    };
+    public static final float[] P4_TENS = {
+        63.8f, 89.8f, 119.8f, 127.8f, 143.8f, 179.5f, 184f, 211.5f, 215.8f, 240f
+    };
+    public static final float[][] P4_PALETTE = {
+        {0.18f, 0.34f, 0.52f}, {0.30f, 0.62f, 0.86f}, {0.58f, 0.82f, 0.98f},
+        {0.88f, 0.95f, 1.00f}, {0.12f, 0.22f, 0.36f}
+    };
+
     private BattleChart() {
     }
 
     public static float[][] sequenceTable(int phase) {
-        return phase == PHASE_TWO ? P2_SEQ : phase == PHASE_THREE ? P3_SEQ : P1_SEQ;
+        return phase == PHASE_TWO ? P2_SEQ : phase == PHASE_THREE ? P3_SEQ
+            : phase == PHASE_FOUR ? P4_SEQ : P1_SEQ;
     }
 
     public static String[] sequenceNames(int phase) {
-        return phase == PHASE_TWO ? P2_NAMES : phase == PHASE_THREE ? P3_NAMES : P1_NAMES;
+        return phase == PHASE_TWO ? P2_NAMES : phase == PHASE_THREE ? P3_NAMES
+            : phase == PHASE_FOUR ? P4_NAMES : P1_NAMES;
     }
 
     public static int[] sequenceDifficulty(int phase) {
-        return phase == PHASE_TWO ? P2_DIFFICULTY : phase == PHASE_THREE ? P3_DIFFICULTY : P1_DIFFICULTY;
+        return phase == PHASE_TWO ? P2_DIFFICULTY : phase == PHASE_THREE ? P3_DIFFICULTY
+            : phase == PHASE_FOUR ? P4_DIFFICULTY : P1_DIFFICULTY;
     }
 
     public static float[][] palette(int phase) {
-        return phase == PHASE_TWO ? P2_PALETTE : phase == PHASE_THREE ? P3_PALETTE : P1_PALETTE;
+        return phase == PHASE_TWO ? P2_PALETTE : phase == PHASE_THREE ? P3_PALETTE
+            : phase == PHASE_FOUR ? P4_PALETTE : P1_PALETTE;
     }
 
     // simula ng sequence i, sa segundo

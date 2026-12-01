@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Bake the 22-channel, 60 FPS battle visualizer.
+"""Bake the 23-channel, 60 FPS battle visualizer.
 
 Usage: python tools/make_vis.py input.mp3 output.vis
 Requires the packages in requirements-viz.txt.
+
+Channels 0..19 are bands, channel 20 is broadband flux, channel 21 is the kick
+channel, and channel 22 is high-frequency flux.
 """
 import shutil
 import subprocess
@@ -79,12 +82,16 @@ def main():
     high = np.percentile(decibels, 99.5, axis=1, keepdims=True)
     levels = np.clip((decibels - low) / (high - low + 1e-6), 0, 1) ** 1.35
     data = np.vstack(
-        [levels, flux(spectrum, frequencies, 30, 9000)[None, :],
-         flux(spectrum, frequencies, 35, 130)[None, :]]
+        [
+            levels,
+            flux(spectrum, frequencies, 30, 9000)[None, :],
+            flux(spectrum, frequencies, 35, 130)[None, :],
+            flux(spectrum, frequencies, 900, 9000)[None, :],
+        ]
     ).T
 
     with open(destination, "wb") as output:
-        output.write(bytes([BANDS + 2, FPS]))
+        output.write(bytes([BANDS + 3, FPS]))
         output.write((data * 255).astype(np.uint8).tobytes())
 
     print(f"{frames} frames, {frames / FPS:.2f}s -> {destination}")

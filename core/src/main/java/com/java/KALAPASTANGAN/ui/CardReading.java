@@ -71,9 +71,12 @@ public class CardReading implements Disposable {
 
     private final Texture[] cards;
     private final TextureRegion[] regions;
-    private final Texture background, soft, pixel;
+    private final Texture soft, pixel;
     private final TextureRegion pixelRegion;
-    private final BitmapFont titleFont, bodyFont, smallFont;
+    // mabigat ito (isang malaking background at tatlong font atlas), at hindi
+    // naman kailangan hangga't wala pang binubuksang card: ginagawa lang pagbukas
+    private Texture background;
+    private BitmapFont titleFont, bodyFont, smallFont;
     private final GlyphLayout glyph = new GlyphLayout();
     private final Rectangle creditsClip = new Rectangle();
     private final Rectangle creditsScissor = new Rectangle();
@@ -100,9 +103,6 @@ public class CardReading implements Disposable {
         regions = new TextureRegion[cards.length];
         for (int i = 0; i < cards.length; i++) regions[i] = new TextureRegion(cards[i]);
 
-        background = new Texture(Gdx.files.internal(BACKGROUND_PATH), true);
-        background.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
-
         Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pixmap.setColor(1f, 1f, 1f, 1f);
         pixmap.fill();
@@ -111,6 +111,12 @@ public class CardReading implements Disposable {
         pixelRegion = new TextureRegion(pixel);
 
         soft = createSoft();
+    }
+
+    private void ensureAssets() {
+        if (background != null) return;
+        background = new Texture(Gdx.files.internal(BACKGROUND_PATH), true);
+        background.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
         titleFont = loadFont("Fonts/Trajan Pro Bold.ttf", 34);
         bodyFont = loadFont("Fonts/Type Machine.ttf", 22);
         smallFont = loadFont("Fonts/Trajan Pro Bold.ttf", 15);
@@ -170,6 +176,7 @@ public class CardReading implements Disposable {
 
     // buksan, galing sa fan ang card
     public void open(int index, float x, float y, float width, float height, float rotation, int mode) {
+        ensureAssets();
         this.index = index;
         this.mode = mode;
         open = true;
@@ -637,11 +644,11 @@ public class CardReading implements Disposable {
 
     @Override
     public void dispose() {
-        background.dispose();
+        if (background != null) background.dispose();
         soft.dispose();
         pixel.dispose();
-        titleFont.dispose();
-        bodyFont.dispose();
-        smallFont.dispose();
+        if (titleFont != null) titleFont.dispose();
+        if (bodyFont != null) bodyFont.dispose();
+        if (smallFont != null) smallFont.dispose();
     }
 }

@@ -1,11 +1,11 @@
 package com.java.KALAPASTANGAN.ui;
 import com.java.KALAPASTANGAN.battle.BeatViz;
-import com.java.KALAPASTANGAN.battle.AustineBossBattle;
-import com.java.KALAPASTANGAN.battle.LunaBossBattle;
+import com.java.KALAPASTANGAN.battle.BossBattleScreen;
 import com.java.KALAPASTANGAN.GameSettings;
 import com.java.KALAPASTANGAN.GameSaveSlots;
 import com.java.KALAPASTANGAN.GameScreen;
 import com.java.KALAPASTANGAN.Main;
+import com.java.KALAPASTANGAN.SnowpathScreen;
 
 import java.io.FileNotFoundException;
 
@@ -885,12 +885,26 @@ public class MenuScreen extends ScreenAdapter {
     }
 
     private void startChoice(int i) {
+        // habang nag-fade out pa, dito na ipinapasa sa background ang mga texture
+        // ng kwarto/kusina para hindi na sila mag-load nang sabay pagpasok
+        if (opensGameplay(i)) GameScreen.requestTextures();
         if (i == NEW_GAME) {
             menuMusic.stop();
             play(chosenSfx, 1f, 1f);
         }
         chosen = i;
         chosenTimer = 0f;
+    }
+
+    // papasok ba ito sa kwarto/kusina (at hindi sa laban o snowpath)?
+    private boolean opensGameplay(int i) {
+        if (i == NEW_GAME) return true;
+        if (i != CONTINUE || activeSaveSlot < 0 || activeSaveSlot >= displayedSlots.length) {
+            return false;
+        }
+        GameSaveSlots.Slot slot = displayedSlots[activeSaveSlot];
+        if (slot == null || !slot.exists) return false;
+        return slot.chapter.equals("BEDROOM") || slot.chapter.equals("KITCHEN");
     }
 
     private void finishChoice() {
@@ -901,14 +915,14 @@ public class MenuScreen extends ScreenAdapter {
                 // itim na ang menu dito, kaya deretso na sa papasok na fade
                 game.transitionFromBlack(new GameScreen(game, activeSaveSlot, slot.playSeconds,
                     slot.chapter.equals("KITCHEN")));
+            } else if (slot.chapter.equals("SNOWPATH")) {
+                game.transitionFromBlack(new SnowpathScreen(game, activeSaveSlot, slot.playSeconds));
             } else if (slot.chapter.equals("LUNA")) {
-                game.transitionFromBlack(new CutscenePlaceholderScreen(game,
-                    new LunaBossBattle(game,
-                        () -> game.transitionFromBlack(new MenuScreen(game)),
-                        activeSaveSlot, slot.playSeconds)));
+                game.transitionFromBlack(new BossBattleScreen(game, activeSaveSlot,
+                    "LUNA", slot.playSeconds));
             } else {
-                game.transitionFromBlack(new CutscenePlaceholderScreen(game,
-                    new AustineBossBattle(game, activeSaveSlot, slot.chapter, slot.playSeconds)));
+                game.transitionFromBlack(new BossBattleScreen(game, activeSaveSlot,
+                    slot.chapter, slot.playSeconds));
             }
         } else if (chosen == NEW_GAME) {
             game.transitionFromBlack(new CutscenePlaceholderScreen(game,

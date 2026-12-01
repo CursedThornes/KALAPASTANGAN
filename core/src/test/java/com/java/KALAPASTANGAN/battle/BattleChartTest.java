@@ -121,6 +121,43 @@ public class BattleChartTest {
         assertAscending(BattleChart.P3_SECT, 2);
     }
 
+    // ---- phase 4 ---------------------------------------------------------------------------
+
+    @Test
+    public void lunaOpeningAndPeakLandOnTheChartedSections() {
+        assertEquals(8f, BattleChart.P4_DROP_TIME, EPS);
+        assertEquals(8f, BattleChart.sequenceStartTime(
+            BattleChart.P4_OFFSET, BattleChart.P4_BEAT, BattleChart.P4_SEQ, 0), EPS);
+        assertEquals(40f, BattleChart.P4_OFFSET
+            + BattleChart.P4_SEQ[0][1] * BattleChart.P4_BEAT, EPS);
+        assertEquals(64f, BattleChart.sequenceStartTime(
+            BattleChart.P4_OFFSET, BattleChart.P4_BEAT, BattleChart.P4_SEQ, 1), EPS);
+        assertEquals(96f, BattleChart.sequenceStartTime(
+            BattleChart.P4_OFFSET, BattleChart.P4_BEAT, BattleChart.P4_SEQ, 2), EPS);
+        assertEquals(144f, BattleChart.sequenceStartTime(
+            BattleChart.P4_OFFSET, BattleChart.P4_BEAT, BattleChart.P4_SEQ, 4), EPS);
+        assertEquals(248f, BattleChart.P4_OFFSET
+            + BattleChart.P4_SEQ[6][1] * BattleChart.P4_BEAT, EPS);
+    }
+
+    @Test
+    public void lunaTablesFitTheTrackAndKeepQuietMenus() {
+        assertSectionsFitTheSong(BattleChart.P4_SEQ, BattleChart.P4_BEAT, BattleChart.P4_OFFSET,
+            BattleChart.P4_SONG_LEN);
+        assertMenusLandOnBoundaries(BattleChart.P4_SEQ, BattleChart.P4_BEAT, BattleChart.P4_OFFSET);
+        for (int i = 0; i < BattleChart.P4_SEQ.length - 1; i++) {
+            assertTrue("Luna menu needs time to pick and resolve",
+                BattleChart.menuLength(BattleChart.P4_OFFSET, BattleChart.P4_BEAT,
+                    BattleChart.P4_SEQ, i) >= 4.5f);
+        }
+        assertCuesAreWellFormed(BattleChart.P4_CUES, BattleChart.P4_BEAT, BattleChart.P4_OFFSET,
+            BattleChart.P4_SONG_LEN);
+        assertAscending(BattleChart.P4_SECT, 2);
+        assertAscending(BattleChart.P4_TENS, 2);
+        assertTrue("the 1:36-1:44 breather should stay low-energy",
+            BattleChart.table(BattleChart.P4_SECT, 100f) < 0.3f);
+    }
+
     @Test
     public void phaseTwoWallsAreOrdered() {
         for (int i = 3; i < BattleChart.P2_WALL.length; i += 3) {
@@ -135,7 +172,7 @@ public class BattleChartTest {
 
     @Test
     public void everyPhaseHasMatchingTables() {
-        for (int phase = 1; phase <= 3; phase++) {
+        for (int phase = 1; phase <= 4; phase++) {
             float[][] seq = BattleChart.sequenceTable(phase);
             assertEquals(seq.length, BattleChart.sequenceNames(phase).length);
             assertEquals(seq.length, BattleChart.sequenceDifficulty(phase).length);
@@ -150,6 +187,7 @@ public class BattleChartTest {
         assertFalse(samePalette(BattleChart.P1_PALETTE, BattleChart.P2_PALETTE));
         assertFalse(samePalette(BattleChart.P2_PALETTE, BattleChart.P3_PALETTE));
         assertFalse(samePalette(BattleChart.P1_PALETTE, BattleChart.P3_PALETTE));
+        assertFalse(samePalette(BattleChart.P3_PALETTE, BattleChart.P4_PALETTE));
     }
 
     @Test

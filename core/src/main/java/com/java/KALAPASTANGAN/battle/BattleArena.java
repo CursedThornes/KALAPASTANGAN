@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.java.KALAPASTANGAN.GameSettings;
@@ -62,6 +63,19 @@ public class BattleArena {
     private static final float[] P2_SECT = BattleChart.P2_SECT;
     private static final float[] P2_TENS = BattleChart.P2_TENS;
 
+    private static final float P4_BPM = BattleChart.P4_BPM;
+    private static final float P4_OFFSET = BattleChart.P4_OFFSET;
+    private static final float P4_BEAT = BattleChart.P4_BEAT;
+    private static final float P4_SONG_LEN = BattleChart.P4_SONG_LEN;
+    private static final float P4_DRAIN_TIME = BattleChart.P4_DRAIN_TIME;
+    private static final float P4_DROP_TIME = BattleChart.P4_DROP_TIME;
+    private static final float[][] P4_SEQ = BattleChart.P4_SEQ;
+    private static final int[] P4_D = BattleChart.P4_DIFFICULTY;
+    private static final String[] P4_NAMES = BattleChart.P4_NAMES;
+    private static final float[] P4_CUES = BattleChart.P4_CUES;
+    private static final float[] P4_SECT = BattleChart.P4_SECT;
+    private static final float[] P4_TENS = BattleChart.P4_TENS;
+
     private static final float TAIL_BEATS = BattleChart.TAIL_BEATS;
 
     // screen-fx feel
@@ -85,6 +99,7 @@ public class BattleArena {
 
     private static final float[][] P2_PAL = BattleChart.P2_PALETTE;
     private static final float[][] P3_PAL = BattleChart.P3_PALETTE;
+    private static final float[][] P4_PAL = BattleChart.P4_PALETTE;
     private static final float[][] PAL = BattleChart.P1_PALETTE;
     private static final float BLAST_LOCK = 0.17f;
     private static final float BLAST_APPEAR = 0.2f;
@@ -130,7 +145,12 @@ public class BattleArena {
         ST_OPENING = 5;
     // event kinds
     private static final int K_ORB = 0, K_AIM = 1, K_HOLD = 2, K_BEAM = 3, K_BOMB = 4,
-        K_FREEZE = 5, K_PICKUP = 6, K_BONE = 7, K_BLAST = 8;
+        K_FREEZE = 5, K_PICKUP = 6, K_BONE = 7, K_BLAST = 8,
+        K_LUNA_DOLL = 12, K_LUNA_SPEAR = 13;
+
+    public static boolean LUNA_DOLL_MECHANIC_ENABLED = false;
+    private static final float SPEAR_LOCK = 0.14f;
+    private static final float SPEAR_MIN_WARN = 0.42f;
 
     // data classes
     private static final class Bullet {
@@ -169,6 +189,17 @@ public class BattleArena {
         boolean hit;
     }
 
+    private static final class LunaAttack {
+        int kind, mode;
+        float x, y, warn, on, age, size;
+        boolean hit;
+    }
+
+    private static final class LunaSpear {
+        float x, y, ang, warn, spd, len, age;
+        boolean track, fired;
+    }
+
     private static final class Pickup {
         float x, y, age;
         boolean active;
@@ -183,6 +214,7 @@ public class BattleArena {
 
     // fields
     private final Texture orbTex, glowTex, ringTex;
+    private final LunaLayer luna;
     private final Texture[] staticFlameBallTex, trackingFlameBallTex;
     private final Texture[] slashWarningTex, slashTex, slashImpactTex;
     private final Texture[] p2SlashWarningTex, p2SlashTex, p2SlashImpactTex;
@@ -190,13 +222,16 @@ public class BattleArena {
     private final Texture[] bombWarningTex, bombExplosionTex;
     private final Texture[] axeAppearTex, axeWarningTex, axeWindupTex, axeSwingTex,
         axeImpactTex, axeDisappearTex;
+    private Texture lunaWarningStrip;
+    private TextureRegion[] lunaWarningFrames;
+    private Texture lunaDollTex, lunaHandLeftTex, lunaHandRightTex;
     private final Random rng = new Random();
     private Texture px;
 
     private float bpm = 172f, offset = 0.051f, beat = 60f / 172f;
 
     // default = phase 1, pinapalitan lahat pag nag-phase
-    private boolean phaseTwo, phaseThree, monochromeCue;
+    private boolean phaseTwo, phaseThree, phaseFour, monochromeCue;
     private boolean fakeDeathDone, fakeDeathPending, colorHintShown, colorHintPending;
     private float blastKick, moveT, stillT;
     private float circularFireUntil = -1f;
@@ -241,6 +276,8 @@ public class BattleArena {
     private final List<Bomb> bombs = new ArrayList<Bomb>();
     private final List<Pickup> pickups = new ArrayList<Pickup>();
     private final List<Bone> bones = new ArrayList<Bone>();
+    private final List<LunaAttack> lunaAttacks = new ArrayList<LunaAttack>();
+    private final List<LunaSpear> lunaSpears = new ArrayList<LunaSpear>();
 
     // pool para walang GC spike sa gitna ng bullet hell
     private final java.util.ArrayList<Bullet> bulletPool = new java.util.ArrayList<Bullet>();
@@ -248,6 +285,8 @@ public class BattleArena {
     private final java.util.ArrayList<Bomb> bombPool = new java.util.ArrayList<Bomb>();
     private final java.util.ArrayList<Pickup> pickupPool = new java.util.ArrayList<Pickup>();
     private final java.util.ArrayList<Bone> bonePool = new java.util.ArrayList<Bone>();
+    private final java.util.ArrayList<LunaAttack> lunaAttackPool = new java.util.ArrayList<LunaAttack>();
+    private final java.util.ArrayList<LunaSpear> lunaSpearPool = new java.util.ArrayList<LunaSpear>();
     private final java.util.ArrayList<Blaster> blasterPool = new java.util.ArrayList<Blaster>();
     private final java.util.ArrayList<Ev> evPool = new java.util.ArrayList<Ev>();
 
@@ -347,6 +386,7 @@ public class BattleArena {
         orbTex = makeTex(64, 0);
         glowTex = makeTex(64, 1);
         ringTex = makeTex(128, 2);
+        luna = new LunaLayer(glowTex, ringTex);
         staticFlameBallTex = loadFrames("BattleUI/AustineFireBalls/static_flame_ball_", 6, 0, "_x8.png");
         trackingFlameBallTex = loadFrames("BattleUI/AustineFireBalls/tracking_flame_ball_", 6, 0, "_x8.png");
         slashWarningTex = loadFrames("BattleUI/AustineSlash/warning_", 8, 1, ".png");
@@ -453,6 +493,23 @@ public class BattleArena {
         return frames;
     }
 
+    private static Texture loadStrip(String path) {
+        Texture texture = new Texture(Gdx.files.internal(path));
+        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        return texture;
+    }
+
+    private static TextureRegion[] splitStrip(Texture strip, int count) {
+        if (strip.getWidth() % count != 0) {
+            throw new IllegalStateException("Invalid sprite strip width: " + strip.getWidth());
+        }
+        TextureRegion[][] rows = TextureRegion.split(strip, strip.getWidth() / count, strip.getHeight());
+        if (rows.length != 1 || rows[0].length != count) {
+            throw new IllegalStateException("Invalid sprite strip frame layout.");
+        }
+        return rows[0];
+    }
+
     /** The skull: drawn in code (no PNG needed). Faces right; frame 1 has the jaw open. */
     private static Texture makeBlasterTex(boolean open) {
         final int W = 72, H = 48;
@@ -503,6 +560,7 @@ public class BattleArena {
     public void usePhaseOne() {
         phaseThree = false;
         phaseTwo = false;
+        phaseFour = false;
         bpm = BattleChart.P1_BPM;
         offset = BattleChart.P1_OFFSET;
         beat = BattleChart.P1_BEAT;
@@ -521,6 +579,7 @@ public class BattleArena {
     public void usePhaseTwo() {
         phaseThree = false;
         phaseTwo = true;
+        phaseFour = false;
         bpm = P2_BPM;
         offset = P2_OFFSET;
         beat = P2_BEAT;
@@ -539,6 +598,7 @@ public class BattleArena {
     public void usePhaseThree() {
         phaseTwo = false;
         phaseThree = true;
+        phaseFour = false;
         bpm = BattleChart.P3_BPM;
         offset = BattleChart.P3_OFFSET;
         beat = BattleChart.P3_BEAT;
@@ -552,6 +612,42 @@ public class BattleArena {
         songLen = BattleChart.P3_SONG_LEN;
         dropTime = BattleChart.P3_DROP_TIME;
         drainTime = BattleChart.P3_DRAIN_TIME;
+    }
+
+    public void usePhaseLuna() {
+        phaseTwo = false;
+        phaseThree = false;
+        phaseFour = true;
+        bpm = P4_BPM;
+        offset = P4_OFFSET;
+        beat = P4_BEAT;
+        seq = P4_SEQ;
+        seqDiff = P4_D;
+        seqNames = P4_NAMES;
+        cues = P4_CUES;
+        sect = P4_SECT;
+        tens = P4_TENS;
+        tpBeats = new float[0];
+        songLen = P4_SONG_LEN;
+        dropTime = P4_DROP_TIME;
+        drainTime = P4_DRAIN_TIME;
+        if (LUNA_DOLL_MECHANIC_ENABLED) {
+            ensureLunaWarningTextures();
+            ensureLunaDollTextures();
+        }
+    }
+
+    private void ensureLunaWarningTextures() {
+        if (lunaWarningStrip != null) return;
+        lunaWarningStrip = loadStrip("BattleUI/LunaAttacks/warning_line_x4.png");
+        lunaWarningFrames = splitStrip(lunaWarningStrip, 4);
+    }
+
+    private void ensureLunaDollTextures() {
+        if (lunaDollTex != null) return;
+        lunaDollTex = loadStrip("Images/Characters/LUNA'S DOLL/LunasDoll.png");
+        lunaHandLeftTex = loadStrip("Images/Characters/LUNA'S DOLL/HandLeft.png");
+        lunaHandRightTex = loadStrip("Images/Characters/LUNA'S DOLL/HandRight.png");
     }
 
     public boolean consumeMonochromeCue() {
@@ -644,6 +740,7 @@ public class BattleArena {
     // spectrum galing make_vis.py. kung wala, beat ang basehan
     public void loadVis(FileHandle f) {
         vis = null;
+        luna.setSpectrum(null, 0, 0, 0);
         if (f == null || !f.exists()) return;
         byte[] b = f.readBytes();
         if (b.length < 4) return;
@@ -651,6 +748,7 @@ public class BattleArena {
         visFps = b[1] & 0xff;
         visFrames = (b.length - 2) / Math.max(1, visCh);
         if (visCh >= BANDS + 2 && visFrames > 2) vis = b;
+        luna.setSpectrum(vis, visCh, visFps, visFrames);
     }
 
     public void dispose() {
@@ -680,6 +778,10 @@ public class BattleArena {
         for (Texture[] state : phaseThreeBlasterTex) {
             for (Texture texture : state) texture.dispose();
         }
+        if (lunaWarningStrip != null) lunaWarningStrip.dispose();
+        if (lunaDollTex != null) lunaDollTex.dispose();
+        if (lunaHandLeftTex != null) lunaHandLeftTex.dispose();
+        if (lunaHandRightTex != null) lunaHandRightTex.dispose();
     }
 
     private static void disposeFrames(Texture[] frames) {
@@ -714,6 +816,18 @@ public class BattleArena {
     public float spinAngle() { return spinAng; }
 
     public float fxScale() { return outScale; }
+
+    public float lunaCamScale() { return phaseFour ? luna.scale() : 1f; }
+
+    public float lunaCamX() { return phaseFour ? luna.panX() : 0f; }
+
+    public float lunaCamY() { return phaseFour ? luna.panY() : 0f; }
+
+    public float lunaCamRot() { return phaseFour ? luna.rot() : 0f; }
+
+    public float lunaCast() { return phaseFour ? luna.cast() : 0f; }
+
+    public float lunaEnergy() { return phaseFour ? luna.energy() : 0f; }
 
     // 0..1 lalim ng dive ng camera
     public float fxFocus() { return fxMode == FX_OFF ? 0f : focusSm; }
@@ -894,6 +1008,7 @@ public class BattleArena {
                 addRing(hx, hy, 3f, 30f + 12f * secLevel, 0.26f, 2, 0.5f, false);
             }
             kickFx();
+            if (phaseFour) luna.kick();
         }
         prevKick = kick;
         thumpV = Math.max(0f, thumpV - d * 6f);
@@ -986,6 +1101,11 @@ public class BattleArena {
         pickups.clear();
         for (Bone b : bones) freeBone(b);
         bones.clear();
+        for (LunaAttack attack : lunaAttacks) freeLunaAttack(attack);
+        lunaAttacks.clear();
+        lunaSpearPool.addAll(lunaSpears);
+        lunaSpears.clear();
+        luna.clearAttacks();
         for (Blaster bl : blasters) freeBlaster(bl);
         blasters.clear();
         axeSwipes.clear();
@@ -994,6 +1114,7 @@ public class BattleArena {
 
     private void clearWorld() {
         clearProjectiles();
+        luna.clearWorld();
         for (Ev e : evs) freeEv(e);
         evs.clear();
         next = 0;
@@ -1047,11 +1168,16 @@ public class BattleArena {
     private void buildOpening() {
         if (phaseThree) { buildOpeningThree(); return; }
         if (phaseTwo) { buildOpeningTwo(); return; }
+        if (phaseFour) { buildOpeningLuna(); return; }
         openingRain(1.25f, 3, 0.95f, 108f);
         openingRain(4.65f, 3, 1.05f, 116f);
         openingEvent(3.2f, K_AIM, -70f, 95f, 132f, 7.5f, 0.8f, 0f);
         openingEvent(7.0f, K_AIM, L + 70f, 205f, 138f, 7.5f, 0.9f, 0f);
         Collections.sort(evs, EV_COMPARATOR);
+    }
+
+    private void buildOpeningLuna() {
+        // The piano is silent until the 8-second drop; the first chart starts there.
     }
 
     // phase 2 opening sequence, timed to the 10-second drop
@@ -1395,6 +1521,7 @@ public class BattleArena {
         sparks(hx, hy, 34, 190f, 0.7f, 3.2f, 0.78f, 0.08f, 0.12f);
         addRing(hx, hy, 6f, 90f, 0.45f, 1, 0.8f, false);
         fxHit();
+        if (phaseFour) luna.hit(hx, hy);
         if (god) return;
         roundHits++;
         hp -= (int) BASE_DAMAGE;                       // isang HP lang bawat tama, kahit anong phase
@@ -1603,6 +1730,60 @@ public class BattleArena {
             if (bo.age > bo.warn + 0.4f) { freeBomb(bo); bombs.remove(i); continue; }
         }
 
+        for (int i = lunaAttacks.size() - 1; i >= 0; i--) {
+            LunaAttack attack = lunaAttacks.get(i);
+            float previousAge = attack.age;
+            attack.age += d;
+            if (previousAge < attack.warn && attack.age >= attack.warn) {
+                luna.strike(attack.x, attack.y);
+            }
+            float activeAge = attack.age - attack.warn;
+            if (!attack.hit && attack.kind == K_LUNA_DOLL && attack.mode == 0
+                && activeAge >= 0f && activeAge < attack.on && moveT > 0.05f) {
+                attack.hit = true;
+                hitPlayer();
+            }
+            if (attack.age >= attack.warn + attack.on + 0.22f) {
+                freeLunaAttack(attack);
+                lunaAttacks.remove(i);
+            }
+        }
+
+        for (int i = lunaSpears.size() - 1; i >= 0; i--) {
+            LunaSpear spear = lunaSpears.get(i);
+            spear.age += d;
+            if (spear.track && spear.age < spear.warn - SPEAR_LOCK) {
+                float wanted = MathUtils.atan2(hy - spear.y, hx - spear.x)
+                    * MathUtils.radiansToDegrees;
+                float difference = ((wanted - spear.ang + 540f) % 360f) - 180f;
+                spear.ang += difference * Math.min(1f, d * 12f);
+            }
+            if (!spear.fired && spear.age >= spear.warn) {
+                spear.fired = true;
+                sparks(spear.x, spear.y, 6, 90f, 0.25f, 2.4f, 0.5f, 0.85f, 1f);
+            }
+            if (spear.fired) {
+                float cos = MathUtils.cosDeg(spear.ang), sin = MathUtils.sinDeg(spear.ang);
+                spear.x += cos * spear.spd * d;
+                spear.y += sin * spear.spd * d;
+                float tailX = spear.x - cos * spear.len;
+                float tailY = spear.y - sin * spear.len;
+                float hitRadius = 2.6f + HIT_R;
+                if (distanceToSegmentSquared(hx, hy, tailX, tailY, spear.x, spear.y)
+                    <= hitRadius * hitRadius) {
+                    hitPlayer();
+                }
+                if (spear.x < -300f || spear.x > L + 300f
+                    || spear.y < -300f || spear.y > L + 300f) {
+                    lunaSpearPool.add(spear);
+                    lunaSpears.remove(i);
+                }
+            }
+        }
+        if (phaseFour && luna.step(roundT, visT, d, hx, hy, HIT_R, state == ST_LIVE, assist)) {
+            hitPlayer();
+        }
+
         // buto: yung 1:36 lane, hindi nag-freeze kasabay ng kanta
         boolean boneHit = false;
         for (int i = bones.size() - 1; i >= 0; i--) {
@@ -1717,12 +1898,56 @@ public class BattleArena {
         pickupPool.add(p);
     }
 
+    private LunaAttack obtainLunaAttack() {
+        if (!lunaAttackPool.isEmpty()) return lunaAttackPool.remove(lunaAttackPool.size() - 1);
+        return new LunaAttack();
+    }
+
+    private void freeLunaAttack(LunaAttack attack) {
+        attack.hit = false;
+        lunaAttackPool.add(attack);
+    }
+
+    private void addLunaSpear(float[] p) {
+        if (lunaSpears.size() >= 64) return;
+        LunaSpear spear = lunaSpearPool.isEmpty()
+            ? new LunaSpear() : lunaSpearPool.remove(lunaSpearPool.size() - 1);
+        spear.x = p[0];
+        spear.y = p[1];
+        spear.ang = p[2];
+        spear.warn = p[3];
+        spear.spd = p[4];
+        spear.len = p[5];
+        spear.track = p[6] > 0.5f;
+        spear.age = 0f;
+        spear.fired = false;
+        lunaSpears.add(spear);
+    }
+
+    private void addLunaAttack(int kind, float[] p) {
+        if (lunaAttacks.size() >= 128) return;
+        LunaAttack attack = obtainLunaAttack();
+        attack.kind = kind;
+        attack.age = 0f;
+        attack.hit = false;
+        attack.mode = p[0] > 0.5f ? 1 : 0;
+        attack.warn = p[1]; attack.on = p[2];
+        attack.x = L / 2f;
+        attack.y = L - 58f;
+        attack.size = 78f;
+        lunaAttacks.add(attack);
+    }
+
     private boolean isPhaseOne() {
-        return !phaseTwo && !phaseThree;
+        return !phaseTwo && !phaseThree && !phaseFour;
     }
 
     private boolean attackAllowedInCurrentPhase(Ev e) {
         if (e.k == K_FREEZE || e.k == K_PICKUP) return true;
+        if (phaseFour) {
+            return e.k == K_LUNA_SPEAR
+                || (LUNA_DOLL_MECHANIC_ENABLED && e.k == K_LUNA_DOLL);
+        }
         if (phaseThree) return e.k == K_BLAST;
         if (e.k == K_ORB || e.k == K_AIM || e.k == K_HOLD) return true;
         if (e.k == K_BOMB) return phaseTwo;
@@ -1946,6 +2171,12 @@ public class BattleArena {
                 if (bl.type != 0 && !colorHintShown) { colorHintShown = true; colorHintPending = true; }
                 break;
             }
+            case K_LUNA_DOLL:
+                addLunaAttack(e.k, p);
+                break;
+            case K_LUNA_SPEAR:
+                addLunaSpear(p);
+                break;
             default:
                 break;
         }
@@ -2291,8 +2522,394 @@ public class BattleArena {
         }
     }
 
+    private void lunaDoll(float at, boolean covered, float warnBeats, float activeBeats) {
+        if (LUNA_DOLL_MECHANIC_ENABLED) {
+            ev(at, K_LUNA_DOLL, covered ? 1f : 0f, B(warnBeats), B(activeBeats));
+        }
+    }
+
+    // side: 0 left, 1 right, 2 bottom, 3 top. u: 0..1 along that edge
+    private void spearEdge(float at, int side, float u, float warnBeats, float speed, boolean track) {
+        float pos = u * L, x, y, angle;
+        switch (side) {
+            case 0: x = -34f; y = pos; angle = 0f; break;
+            case 1: x = L + 34f; y = pos; angle = 180f; break;
+            case 2: x = pos; y = -34f; angle = 90f; break;
+            default: x = pos; y = L + 34f; angle = -90f; break;
+        }
+        ev(at, K_LUNA_SPEAR, x, y, angle, Math.max(SPEAR_MIN_WARN, B(warnBeats)),
+            speed, 66f, track ? 1f : 0f);
+    }
+
+    private void spearBarrage(float at, int count, float stepBeats, float warnBeats, float speed) {
+        int firstSide = rng.nextInt(4);
+        for (int i = 0; i < count; i++) {
+            int side = (firstSide + i * 2 + i / 2) % 4;
+            spearEdge(at + i * stepBeats, side, 0.2f + 0.6f * rng.nextFloat(),
+                warnBeats, speed, true);
+        }
+    }
+
+    private void spearCross(float at, float warnBeats, float speed) {
+        for (int side = 0; side < 4; side++) {
+            spearEdge(at, side, 0.5f, warnBeats, speed, true);
+        }
+    }
+
+    private void spearWall(float at, int side, int count, int gap,
+                           float warnBeats, float speed) {
+        for (int i = 0; i < count; i++) {
+            if (i == gap || i == gap + 1) continue;
+            spearEdge(at, side, (i + 0.5f) / count, warnBeats, speed, false);
+        }
+    }
+
+    private void spearSweep(float at, int side, int count, float stepBeats,
+                            float warnBeats, float speed) {
+        boolean reverse = (roundNo & 1) == 1;
+        for (int i = 0; i < count; i++) {
+            int index = reverse ? count - 1 - i : i;
+            spearEdge(at + i * stepBeats, side, (index + 0.5f) / count,
+                warnBeats, speed, false);
+        }
+    }
+
+    private void spearRing(float at, int count, float warnBeats,
+                           float stepBeats, float speed) {
+        float firstAngle = rng.nextFloat() * 360f;
+        for (int i = 0; i < count; i++) {
+            float angle = firstAngle + i * 360f / count * 3f;
+            float x = L / 2f + MathUtils.cosDeg(angle) * 215f;
+            float y = L / 2f + MathUtils.sinDeg(angle) * 215f;
+            ev(at + i * stepBeats, K_LUNA_SPEAR, x, y, angle + 180f,
+                Math.max(SPEAR_MIN_WARN, B(warnBeats)), speed, 66f, 1f);
+        }
+    }
+
+    private void spearFan(float at, int side, int count, float spreadDeg,
+                          float warnBeats, float speed) {
+        float base, x, y;
+        switch (side) {
+            case 0: base = 0f; x = -34f; y = L / 2f; break;
+            case 1: base = 180f; x = L + 34f; y = L / 2f; break;
+            case 2: base = 90f; x = L / 2f; y = -34f; break;
+            default: base = -90f; x = L / 2f; y = L + 34f; break;
+        }
+        for (int i = 0; i < count; i++) {
+            float t = count == 1 ? 0.5f : i / (float) (count - 1);
+            float angle = base - spreadDeg / 2f + spreadDeg * t;
+            ev(at, K_LUNA_SPEAR, x, y, angle, Math.max(SPEAR_MIN_WARN, B(warnBeats)),
+                speed, 66f, 0f);
+        }
+    }
+
+    private void spearPincer(float at, int axis, int pairs, float stepBeats,
+                             float warnBeats, float speed) {
+        for (int i = 0; i < pairs; i++) {
+            float u = 0.2f + 0.6f * rng.nextFloat();
+            float t = at + i * stepBeats;
+            spearEdge(t, axis * 2, u, warnBeats, speed, true);
+            spearEdge(t, axis * 2 + 1, 1f - u, warnBeats, speed, true);
+        }
+    }
+
+    private void spearZigzag(float at, int count, float stepBeats,
+                             float warnBeats, float speed) {
+        boolean reverse = (roundNo & 1) == 1;
+        for (int i = 0; i < count; i++) {
+            float t = 0.12f + 0.76f * (reverse ? count - 1 - i : i)
+                / Math.max(1, count - 1);
+            spearEdge(at + i * stepBeats, i & 1, t, warnBeats, speed, false);
+        }
+    }
+
+    private void spearRain(float at, int count, float stepBeats,
+                           float warnBeats, float speed) {
+        for (int i = 0; i < count; i++) {
+            spearEdge(at + i * stepBeats, 3, 0.06f + 0.88f * rng.nextFloat(),
+                warnBeats, speed, false);
+        }
+    }
+
+    private void spearSpiral(float at, int count, float stepBeats,
+                             float warnBeats, float speed) {
+        if (count < 1) return;
+        float firstAngle = rng.nextFloat() * 360f;
+        float direction = (roundNo & 1) == 1 ? -1f : 1f;
+        for (int i = 0; i < count; i++) {
+            float angle = firstAngle + direction * i * 360f / count;
+            float x = L / 2f + MathUtils.cosDeg(angle) * 215f;
+            float y = L / 2f + MathUtils.sinDeg(angle) * 215f;
+            ev(at + i * stepBeats, K_LUNA_SPEAR, x, y, angle + 180f,
+                Math.max(SPEAR_MIN_WARN, B(warnBeats)), speed, 66f, 0f);
+        }
+    }
+
+    private void spearDouble(float at, int side, float gapBeats,
+                             float warnBeats, float speed) {
+        float u = 0.25f + 0.5f * rng.nextFloat();
+        spearEdge(at, side, u, warnBeats, speed, true);
+        spearEdge(at + gapBeats, side, 1f - u, warnBeats + gapBeats * 0.5f,
+            speed * 1.08f, true);
+    }
+
+    private void spearStream(float at, int count, float stepBeats,
+                             float warnBeats, float speed) {
+        int side = rng.nextInt(4);
+        for (int i = 0; i < count; i++) {
+            spearEdge(at + i * stepBeats, side, 0.15f + 0.7f * rng.nextFloat(),
+                warnBeats, speed, true);
+        }
+    }
+
+    private void spearBox(float at, int count, float stepBeats,
+                          float warnBeats, float speed) {
+        if (count < 2) return;
+        int gap = rng.nextInt(count - 1);
+        int[] sides = {0, 2, 1, 3};
+        for (int i = 0; i < sides.length; i++) {
+            int rowGap = (i & 1) == 0 ? gap : count - 2 - gap;
+            spearWall(at + i * stepBeats, sides[i], count, rowGap, warnBeats, speed);
+        }
+    }
+
+    private void spearCorners(float at, float warnBeats, float speed) {
+        for (int corner = 0; corner < 4; corner++) {
+            float x = (corner & 1) == 0 ? -34f : L + 34f;
+            float y = (corner & 2) == 0 ? -34f : L + 34f;
+            float angle = MathUtils.atan2(L / 2f - y, L / 2f - x)
+                * MathUtils.radiansToDegrees;
+            ev(at, K_LUNA_SPEAR, x, y, angle, Math.max(SPEAR_MIN_WARN, B(warnBeats)),
+                speed, 66f, 1f);
+        }
+    }
+
+    private void spearStar(float at, float warnBeats, float speed) {
+        spearCross(at, warnBeats, speed);
+        spearCorners(at, warnBeats * 1.12f, speed);
+    }
+
+    private void buildSeqLuna(int idx) {
+        switch (idx) {
+            case 0:
+                lunaDoll(38f, true, 1.5f, 6f);
+                ev(70f, K_PICKUP, 150f, 40f);
+                break;
+            case 1:
+                lunaDoll(38f, false, 1.5f, 5f);
+                ev(61f, K_PICKUP, 150f, 42f);
+                break;
+            case 2:
+                spearBarrage(9f, 3, 0.8f, 1.3f, 300f);
+                ev(34f, K_PICKUP, 42f, 150f);
+                lunaDoll(37f, true, 1.5f, 6f);
+                break;
+            case 3:
+                lunaDoll(22f, false, 1.5f, 5f);
+                ev(35f, K_PICKUP, 150f, 38f);
+                break;
+            case 4:
+                ev(1f, K_PICKUP, 150f, 40f);
+                lunaDoll(35f, true, 1.5f, 6f);
+                lunaDoll(76f, false, 1.5f, 5f);
+                break;
+            case 5:
+                lunaDoll(34f, false, 1.5f, 5f);
+                ev(50f, K_PICKUP, 150f, 40f);
+                break;
+            default:
+                lunaDoll(41f, true, 1.5f, 5f);
+                break;
+        }
+        buildLunaSpears(idx);
+        // buildLunaSpears2(idx); // pinalitan ng LunaLayer
+        luna.build(idx, seq[idx][0], seqLen(idx) / beat, beat);
+    }
+
+    // Undyne-style spear layer. Slots between the knife/slash/orb attacks.
+    private void buildLunaSpears(int idx) {
+        switch (idx) {
+            case 0:
+                spearBarrage(0.5f, 3, 1f, 1.4f, 300f);
+                spearBarrage(15.5f, 4, 0.75f, 1.3f, 310f);
+                spearWall(20.5f, 2, 7, 3, 1.6f, 300f);
+                spearSweep(26.5f, 0, 7, 0.3f, 1.2f, 320f);
+                spearCross(31.5f, 1.5f, 320f);
+                spearBarrage(40f, 5, 0.6f, 1.2f, 320f);
+                spearWall(46f, 1, 7, 2, 1.5f, 310f);
+                spearRing(53f, 8, 1.4f, 0.35f, 330f);
+                spearBarrage(60f, 5, 0.5f, 1.2f, 330f);
+                spearCross(67f, 1.4f, 330f);
+                break;
+            case 1:
+                spearWall(0.5f, 2, 7, 4, 1.5f, 300f);
+                spearBarrage(9.5f, 4, 0.6f, 1.2f, 320f);
+                spearCross(14.5f, 1.4f, 330f);
+                spearSweep(25.5f, 3, 7, 0.28f, 1.2f, 330f);
+                spearRing(36f, 8, 1.4f, 0.3f, 340f);
+                spearBarrage(47f, 5, 0.5f, 1.2f, 340f);
+                spearCross(50f, 1.4f, 340f);
+                spearBarrage(58f, 6, 0.45f, 1.1f, 340f);
+                break;
+            case 2:
+                spearWall(24f, 3, 7, 2, 1.5f, 310f);
+                spearBarrage(33f, 4, 0.5f, 1.2f, 330f);
+                spearCross(38.5f, 1.4f, 330f);
+                spearRing(41f, 8, 1.3f, 0.3f, 340f);
+                break;
+            case 3: // STILLNESS: narrow gaps made by alternating walls and edge sweeps
+                spearWall(0.5f, 0, 7, 3, 1.5f, 310f);
+                spearSweep(10f, 2, 8, 0.32f, 1.2f, 325f);
+                spearCross(17f, 1.4f, 330f);
+                spearSweep(23f, 1, 7, 0.28f, 1.15f, 335f);
+                spearWall(31f, 3, 8, 3, 1.2f, 340f);
+                spearBarrage(35f, 3, 0.4f, 1.0f, 345f);
+                break;
+            case 4:
+                spearBarrage(8.5f, 5, 0.5f, 1.2f, 330f);
+                spearCross(17.5f, 1.4f, 340f);
+                spearRing(23f, 8, 1.3f, 0.3f, 345f);
+                spearSweep(31.5f, 1, 8, 0.25f, 1.1f, 350f);
+                spearBarrage(39f, 6, 0.45f, 1.1f, 350f);
+                spearWall(46f, 2, 8, 3, 1.4f, 340f);
+                spearCross(54f, 1.3f, 350f);
+                spearRing(61f, 10, 1.3f, 0.25f, 355f);
+                spearBarrage(70f, 6, 0.4f, 1.0f, 360f);
+                spearCross(78f, 1.2f, 360f);
+                break;
+            case 5: // AFTERIMAGE: mirrored sweeps and delayed follow-up volleys
+                spearWall(0.5f, 0, 7, 3, 1.5f, 320f);
+                spearSweep(9f, 3, 7, 0.35f, 1.25f, 330f);
+                spearRing(20f, 8, 1.3f, 0.3f, 345f);
+                spearBarrage(32f, 5, 0.5f, 1.15f, 345f);
+                spearSweep(44f, 1, 8, 0.28f, 1.1f, 350f);
+                spearWall(56f, 2, 8, 3, 1.35f, 350f);
+                spearBarrage(64f, 5, 0.4f, 1.0f, 355f);
+                break;
+            default: // THAW: rotating ring, converging cross, then a short final barrage
+                spearBarrage(1f, 4, 0.5f, 1.2f, 340f);
+                spearCross(8.5f, 1.3f, 350f);
+                spearRing(14.5f, 10, 1.3f, 0.25f, 355f);
+                spearWall(27f, 0, 9, 4, 1.25f, 360f);
+                spearSweep(38f, 3, 8, 0.22f, 1.1f, 360f);
+                spearBarrage(49f, 6, 0.4f, 1.0f, 365f);
+                spearRing(61f, 10, 1.2f, 0.22f, 370f);
+                spearCross(75f, 1.1f, 370f);
+                break;
+        }
+    }
+
+    // Ikalawang spear layer: fills quieter gaps pero ends before each sequence boundary.
+    private void buildLunaSpears2(int idx) {
+        switch (idx) {
+            case 0:
+                spearZigzag(5f, 6, 0.5f, 1.3f, 310f);
+                spearPincer(9.5f, 0, 3, 0.8f, 1.3f, 315f);
+                spearFan(12.5f, 3, 5, 55f, 1.5f, 310f);
+                spearRain(17f, 8, 0.3f, 1.2f, 320f);
+                spearDouble(23.5f, 1, 1f, 1.3f, 320f);
+                spearSpiral(28f, 8, 0.35f, 1.4f, 325f);
+                spearStream(34f, 6, 0.35f, 1.1f, 330f);
+                spearBox(36.5f, 7, 1.1f, 1.5f, 320f);
+                spearCorners(43f, 1.4f, 330f);
+                spearFan(49f, 0, 6, 60f, 1.4f, 330f);
+                spearZigzag(56f, 8, 0.35f, 1.2f, 335f);
+                spearPincer(63f, 1, 4, 0.6f, 1.2f, 335f);
+                spearStar(71f, 1.5f, 335f);
+                spearRain(72.5f, 10, 0.25f, 1.1f, 340f);
+                break;
+            case 1:
+                spearFan(4f, 2, 5, 50f, 1.5f, 310f);
+                spearZigzag(7f, 6, 0.45f, 1.3f, 320f);
+                spearPincer(12f, 1, 3, 0.7f, 1.3f, 325f);
+                spearRain(18f, 8, 0.3f, 1.2f, 325f);
+                spearBox(21f, 7, 1.0f, 1.5f, 325f);
+                spearDouble(29f, 0, 1f, 1.3f, 330f);
+                spearSpiral(31f, 8, 0.3f, 1.4f, 335f);
+                spearStream(40f, 7, 0.3f, 1.1f, 335f);
+                spearCorners(44f, 1.3f, 340f);
+                spearFan(53f, 1, 6, 60f, 1.3f, 340f);
+                spearZigzag(54.5f, 8, 0.3f, 1.2f, 340f);
+                spearPincer(56f, 0, 4, 0.5f, 1.1f, 345f);
+                spearStar(58f, 1.4f, 345f);
+                break;
+            case 2:
+                spearFan(19f, 3, 4, 45f, 1.6f, 305f);
+                spearZigzag(21f, 5, 0.5f, 1.4f, 315f);
+                spearPincer(28f, 0, 3, 0.8f, 1.3f, 325f);
+                spearRain(30f, 8, 0.3f, 1.2f, 330f);
+                spearDouble(35.5f, 2, 1f, 1.3f, 335f);
+                spearSpiral(39f, 8, 0.3f, 1.4f, 340f);
+                spearStream(40.5f, 6, 0.3f, 1.1f, 345f);
+                break;
+            case 3:
+                spearZigzag(4f, 6, 0.45f, 1.3f, 320f);
+                spearFan(8f, 1, 5, 55f, 1.4f, 325f);
+                spearPincer(13.5f, 1, 3, 0.7f, 1.3f, 330f);
+                spearRain(18f, 8, 0.3f, 1.2f, 330f);
+                spearBox(24f, 7, 1.0f, 1.4f, 335f);
+                spearDouble(29f, 3, 1f, 1.2f, 340f);
+                spearSpiral(33f, 8, 0.3f, 1.3f, 340f);
+                spearCorners(32.5f, 1.1f, 340f);
+                break;
+            case 4:
+                spearFan(3f, 0, 5, 50f, 1.5f, 320f);
+                spearZigzag(5f, 6, 0.4f, 1.3f, 330f);
+                spearPincer(13f, 0, 4, 0.6f, 1.2f, 335f);
+                spearRain(20f, 10, 0.25f, 1.1f, 340f);
+                spearBox(27f, 8, 0.9f, 1.4f, 340f);
+                spearDouble(35.5f, 2, 1f, 1.2f, 345f);
+                spearSpiral(43f, 10, 0.25f, 1.3f, 345f);
+                spearStream(50f, 8, 0.28f, 1.1f, 350f);
+                spearCorners(57f, 1.3f, 350f);
+                spearFan(58.5f, 3, 7, 70f, 1.3f, 355f);
+                spearZigzag(65f, 8, 0.3f, 1.1f, 355f);
+                spearPincer(73f, 1, 4, 0.5f, 1.1f, 360f);
+                spearStar(75f, 1.3f, 360f);
+                spearRain(82f, 10, 0.22f, 1.0f, 365f);
+                break;
+            case 5:
+                spearFan(4f, 1, 5, 55f, 1.4f, 330f);
+                spearZigzag(7f, 6, 0.4f, 1.3f, 335f);
+                spearPincer(14.5f, 0, 4, 0.6f, 1.2f, 340f);
+                spearRain(22f, 10, 0.25f, 1.1f, 345f);
+                spearSpiral(30f, 10, 0.25f, 1.3f, 350f);
+                spearStream(43f, 8, 0.28f, 1.1f, 350f);
+                spearBox(44.5f, 8, 0.9f, 1.4f, 350f);
+                spearDouble(52f, 0, 1f, 1.2f, 355f);
+                spearCorners(54f, 1.3f, 355f);
+                spearFan(60f, 3, 7, 70f, 1.3f, 360f);
+                spearStar(61f, 1.3f, 360f);
+                spearZigzag(62f, 8, 0.28f, 1.1f, 360f);
+                break;
+            default:
+                spearFan(4f, 3, 5, 55f, 1.4f, 340f);
+                spearZigzag(5.5f, 6, 0.4f, 1.2f, 345f);
+                spearPincer(11f, 1, 4, 0.55f, 1.1f, 350f);
+                spearRain(17f, 10, 0.22f, 1.0f, 355f);
+                spearBox(23f, 8, 0.85f, 1.3f, 355f);
+                spearDouble(31f, 1, 1f, 1.1f, 360f);
+                spearSpiral(31.5f, 10, 0.22f, 1.2f, 360f);
+                spearStream(39f, 10, 0.25f, 1.0f, 365f);
+                spearCorners(47f, 1.2f, 365f);
+                spearFan(50f, 0, 8, 75f, 1.2f, 365f);
+                spearStar(58f, 1.3f, 365f);
+                spearZigzag(66f, 10, 0.25f, 1.0f, 370f);
+                spearPincer(68f, 0, 5, 0.45f, 1.0f, 370f);
+                spearBox(62f, 8, 0.7f, 1.2f, 370f);
+                spearStar(70f, 1.1f, 375f);
+                spearRain(74f, 10, 0.2f, 0.95f, 375f);
+                break;
+        }
+    }
+
     // isang chart kada sequence, relative sa simula. rain ~3.4 beats bago umabot
     private void buildSeq(int idx) {
+        if (phaseFour) {
+            buildSeqLuna(idx);
+            sortEvents();
+            return;
+        }
         if (phaseThree) {
             buildSeqThree(idx);
             sortEvents();
@@ -2685,6 +3302,7 @@ public class BattleArena {
         cueIdx = 0;
         lastCueT = -1f;
         monochromeCue = false;
+        luna.reset();
     }
 
     private float songTime() {
@@ -3070,6 +3688,8 @@ public class BattleArena {
             + (fxLive ? tension * 0.05f + 0.03f * kickEnv * secLevel : 0f)
             + (Math.abs(fxTilt) + Math.abs(tpR)) * 0.004f + 0.03f * tpW);
         outScale = fs == 0f ? 1f : want;
+        if (phaseFour) luna.tick(d, visT, secLevel, tension, kickEnv, offset, beat);
+        else luna.idle();
 
         for (int i = 0; i < CRN; i++) if (cLife[i] > 0f) {
             cAge[i] += d;
@@ -3101,6 +3721,10 @@ public class BattleArena {
     }
 
     private void fireCue(int i) {
+        if (phaseFour) {
+            luna.cue(cues[i * 3 + 1], (int) cues[i * 3 + 2]);
+            return;
+        }
         if (!fxOn()) return;
         float p = cues[i * 3 + 1];
         int kind = (int) cues[i * 3 + 2];
@@ -3364,6 +3988,10 @@ public class BattleArena {
         scrY = vy;
         scrW = vw;
         scrH = vh;
+        if (phaseFour) {
+            luna.drawOverlay(batch, pixel, vx, vy, vw, vh, wx(hx), wy(hy), k, worldTransform);
+            return;
+        }
         float fb = fxBlend;
         if (fxMode == FX_OFF || fb < 0.01f) return;
         if (worldTransform != null) overlayTransformBackup.set(batch.getTransformMatrix());
@@ -3491,6 +4119,78 @@ public class BattleArena {
         batch.setColor(1f, 1f, 1f, 1f);
     }
 
+    private void drawLunaRegion(SpriteBatch batch, TextureRegion frame, float cx, float cy,
+                                float width, float height, float rotation, float alpha) {
+        batch.setColor(1f, 1f, 1f, alpha);
+        batch.draw(frame, cx - width / 2f, cy - height / 2f, width / 2f, height / 2f,
+            width, height, 1f, 1f, rotation);
+    }
+
+    private void drawLunaAttacks(SpriteBatch batch, float alpha) {
+        if (!phaseFour) return;
+        luna.drawWorld(batch, px, ax + tpX, ay + tpY, k, alpha);
+        for (LunaSpear spear : lunaSpears) drawLunaSpear(batch, spear, alpha);
+        for (LunaAttack attack : lunaAttacks) {
+            float activeAge = attack.age - attack.warn;
+            if (activeAge < 0f) {
+                float progress = MathUtils.clamp(attack.age / Math.max(0.01f, attack.warn), 0f, 0.999f);
+                TextureRegion warning = lunaWarningFrames[(int) (progress * lunaWarningFrames.length)];
+                drawLunaRegion(batch, warning, wx(attack.x), wy(attack.y),
+                    100f * k, 34f * k, 0f, alpha * 0.7f);
+                continue;
+            }
+
+            if (attack.kind == K_LUNA_DOLL && activeAge < attack.on
+                && lunaDollTex != null && lunaHandLeftTex != null && lunaHandRightTex != null) {
+                float cx = wx(attack.x), cy = wy(attack.y);
+                float h = attack.size * k;
+                float w = h * lunaDollTex.getWidth() / lunaDollTex.getHeight();
+                float bottom = cy - h / 2f;
+                batch.setColor(1f, 1f, 1f, alpha);
+                batch.draw(lunaDollTex, cx - w / 2f, bottom, w, h);
+                if (attack.mode == 1) {
+                    float handH = h * 0.32f;
+                    float leftW = handH * lunaHandLeftTex.getWidth() / lunaHandLeftTex.getHeight();
+                    float rightW = handH * lunaHandRightTex.getWidth() / lunaHandRightTex.getHeight();
+                    float handY = bottom + h * 0.58f;
+                    batch.draw(lunaHandLeftTex, cx - w * 0.28f - leftW / 2f, handY, leftW, handH);
+                    batch.draw(lunaHandRightTex, cx + w * 0.28f - rightW / 2f, handY, rightW, handH);
+                }
+            }
+        }
+        batch.setColor(1f, 1f, 1f, 1f);
+    }
+
+    private void drawLunaSpear(SpriteBatch batch, LunaSpear spear, float alpha) {
+        float cos = MathUtils.cosDeg(spear.ang), sin = MathUtils.sinDeg(spear.ang);
+        float progress = MathUtils.clamp(spear.age / Math.max(0.01f, spear.warn), 0f, 1f);
+        float pullback = spear.fired ? 0f : 14f * (1f - progress) * (1f - progress);
+        float tipX = wx(spear.x - cos * pullback), tipY = wy(spear.y - sin * pullback);
+        float bodyLength = spear.len * k;
+        float live = spear.fired ? 1f : 0.55f;
+
+        if (!spear.fired) {
+            float telegraphLength = 520f * k;
+            float flicker = 0.7f + 0.3f * (float) Math.sin(animT * 30f);
+            batch.setColor(0.5f, 0.85f, 1f,
+                (0.08f + 0.42f * progress) * flicker * alpha);
+            bar(batch, tipX + cos * telegraphLength / 2f,
+                tipY + sin * telegraphLength / 2f, telegraphLength,
+                1.4f + 2f * progress, spear.ang);
+        }
+
+        float bodyX = tipX - cos * bodyLength / 2f;
+        float bodyY = tipY - sin * bodyLength / 2f;
+        batch.setColor(0.28f, 0.58f, 1f, 0.38f * live * alpha);
+        bar(batch, bodyX, bodyY, bodyLength, 7f * k, spear.ang);
+        batch.setColor(0.86f, 0.95f, 1f, live * alpha);
+        bar(batch, bodyX, bodyY, bodyLength, 3.2f * k, spear.ang);
+        bar(batch, tipX - cos * bodyLength * 0.95f,
+            tipY - sin * bodyLength * 0.95f, 11f * k, 2f * k, spear.ang + 90f);
+        dia(batch, tipX - cos * 3f * k, tipY - sin * 3f * k, 9f * k, spear.ang);
+        batch.setColor(1f, 1f, 1f, 1f);
+    }
+
     // drawing helpers
 
     private float wx(float lx) { return ax + tpX + lx * k; }
@@ -3505,16 +4205,17 @@ public class BattleArena {
         float[] c = activePalette()[Math.abs(hue) % PAL.length];
         float al = MathUtils.clamp(a, 0f, 1f);
         if (openingMuted) {
-            if (phaseThree) b.setColor(0.42f, 0.30f, 0.58f, al);
+            if (phaseFour) b.setColor(0.15f, 0.28f, 0.44f, al);
+            else if (phaseThree) b.setColor(0.42f, 0.30f, 0.58f, al);
             else if (phaseTwo) b.setColor(0.28f, 0.12f, 0.36f, al);
             else b.setColor(0.58f, 0.32f, 0.12f, al);
             return;
         }
         if (dropImpact > 0f) {
             float t = MathUtils.clamp(dropImpact, 0f, 1f);
-            float r = phaseThree || phaseTwo ? 1f : 0.98f;
-            float g = phaseThree ? 0.78f : phaseTwo ? 0.82f : 0.4f;
-            float bl = phaseThree || phaseTwo ? 1f : 0.045f;
+            float r = phaseFour || phaseThree || phaseTwo ? 1f : 0.98f;
+            float g = phaseThree ? 0.78f : phaseTwo ? 0.82f : phaseFour ? 0.92f : 0.4f;
+            float bl = phaseFour || phaseThree || phaseTwo ? 1f : 0.045f;
             b.setColor(MathUtils.lerp(c[0], r, t), MathUtils.lerp(c[1], g, t),
                 MathUtils.lerp(c[2], bl, t), MathUtils.clamp(a, 0f, 1f));
             return;
@@ -3523,7 +4224,7 @@ public class BattleArena {
     }
 
     private float[][] activePalette() {
-        return phaseThree ? P3_PAL : phaseTwo ? P2_PAL : PAL;
+        return phaseFour ? P4_PAL : phaseThree ? P3_PAL : phaseTwo ? P2_PAL : PAL;
     }
 
     private void bar(SpriteBatch b, float cx, float cy, float len, float th, float ang) {
@@ -3641,12 +4342,15 @@ public class BattleArena {
         float heat = seqIdx / (float) (seq.length - 1);
         float wa = (0.035f + 0.11f * pulseV + 0.22f * wash + 0.12f * thumpV + 0.2f * tension) * alpha
             * (1f + 0.35f * heat);
-        if (phaseThree) batch.setColor(0.10f, 0.035f, 0.18f, wa * 0.9f);
+        if (phaseFour) batch.setColor(0.035f, 0.13f, 0.22f, wa * 0.9f);
+        else if (phaseThree) batch.setColor(0.10f, 0.035f, 0.18f, wa * 0.9f);
         else if (openingMuted && phaseTwo) batch.setColor(0.08f, 0.035f, 0.12f, wa * 0.72f);
         else if (openingMuted) batch.setColor(0.22f, 0.09f, 0.025f, wa * 0.72f);
         else if (phaseTwo) batch.setColor(0.20f, 0.045f, 0.25f, wa * 0.9f);
         else batch.setColor(0.24f, 0.075f, 0.018f, wa * 0.85f);
         batch.draw(pixel, vx - vw, vy - vh, vw * 3f, vh * 3f);
+
+        if (phaseFour) luna.drawBackdrop(batch, pixel, vx, vy, vw, vh, alpha);
 
         // shockwave ng kick
         for (int i = 0; i < RN; i++) {
@@ -3912,6 +4616,7 @@ public class BattleArena {
 
         // normal pass
         normal(batch);
+        drawLunaAttacks(batch, a);
 
         for (int i = 0; i < bullets.size(); i++) {
             Bullet b = bullets.get(i);
