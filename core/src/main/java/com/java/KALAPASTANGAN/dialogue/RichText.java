@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// text na may {tags}
+// Dialogue text parsed into styled characters and timing data.
 public class RichText {
     public static class Ch {
         public char value;
@@ -26,7 +26,7 @@ public class RichText {
     public int lineCount = 1;
     public float totalTime;
 
-    // tanggalin ang {tags} para sa log
+    // Strip formatting tags from text displayed in the dialogue log.
     public static String strip(String src) {
         return src.replaceAll("\\{[^}]*\\}", "");
     }
@@ -113,7 +113,7 @@ public class RichText {
         }
     }
 
-    // word wrap
+    // Wrap words to fit the available dialogue width.
     public void layout(BitmapFont font, float maxWidth) {
         float x = 0f;
         float wordStartX = 0f;

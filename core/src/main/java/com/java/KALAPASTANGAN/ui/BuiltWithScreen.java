@@ -20,7 +20,7 @@ public class BuiltWithScreen extends ScreenAdapter {
         "Images/Branding/BuiltWith/libgdx.png",
         "Images/Branding/BuiltWith/vscode.png"
     };
-    // taas ng logo. java/vscode malaki, libgdx mahaba kaya maliit
+    // Use a smaller scale for wide logos so all project marks fit the panel.
     private static final float[] HEIGHTS = { 520f, 300f, 520f };
     private static final float MAX_WIDTH = 1100f;    // any logo wider than this is shrunk to fit
 

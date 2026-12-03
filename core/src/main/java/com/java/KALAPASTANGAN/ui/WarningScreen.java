@@ -20,7 +20,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
-// content warning, ito ang unang nakikita
+// Show the content warning before the player enters the game.
 public class WarningScreen extends ScreenAdapter {
     // Tweak these
     private static final float LOCK_TIME = 5f;     // seconds before "press any key" appears
@@ -53,7 +53,7 @@ public class WarningScreen extends ScreenAdapter {
     private static final float CONTENT_CENTER_Y_FRACTION = 0.58f;
     private static final float PROMPT_BOTTOM_MARGIN = 100f;
 
-    // x3 para sharp sa 1080p/1440p. 1f kung tipid sa memory
+    // Render the pixel-art warning at 3x scale for sharp output on high-resolution displays.
     private static final float FONT_QUALITY = 2f;
 
     private static final String TITLE = "CONTENT WARNING";
@@ -88,7 +88,7 @@ public class WarningScreen extends ScreenAdapter {
     private final Art topLeft, topRight, bottomLeft, bottomRight;
     private final BitmapFont titleFont, subFont, bodyFont, promptFont;
 
-    // layout, isang beses lang
+    // Calculate static layout once and reuse it while rendering.
     private final float textX;
     private final float bodyX;
     private float warningTitleY, warningSubY, warningBodyY;
@@ -173,7 +173,7 @@ public class WarningScreen extends ScreenAdapter {
         return art;
     }
 
-    // {minX, minY, maxX, maxY}, -1 kung wala
+    // Bounds are {minX, minY, maxX, maxY}; use -1 when no bounds are available.
     private static int[] findBounds(Pixmap pm, boolean useBrightness) {
         int w = pm.getWidth(), h = pm.getHeight();
         int minX = w, minY = h, maxX = -1, maxY = -1;
@@ -287,7 +287,7 @@ public class WarningScreen extends ScreenAdapter {
             overlay = MathUtils.clamp(leaveTimer / FADE_OUT, 0f, 1f);
             if (leaveTimer >= FADE_OUT && !transitionStarted) {
                 transitionStarted = true;
-                // itim na ang overlay, kaya walang dobleng fade-out
+                // The overlay is already black, so transition without another fade-out.
                 game.transitionFromBlack(fromMenu ? new MenuScreen(game) : new BuiltWithScreen(game));
                 return;
             }

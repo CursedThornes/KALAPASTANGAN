@@ -16,13 +16,13 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 
-// dito nagsisimula lahat
+// Application entry point and screen-transition coordinator.
 public class Main extends Game {
-    // maikli lang ang dilim: 0.14 palabas, 0.22 papasok
+    // Keep transitions brief so they do not interrupt the pacing.
     private static final float SCREEN_FADE_OUT = 0.14f;
     private static final float SCREEN_FADE_IN = 0.22f;
 
-    // virtual res, lahat ng screen dito naka-base
+    // All screens use this virtual resolution for consistent layout.
     public static final float WORLD_WIDTH = 1280f;
     public static final float WORLD_HEIGHT = 720f;
 
@@ -30,7 +30,7 @@ public class Main extends Game {
     private Texture transitionPixel;
     private final Matrix4 transitionProjection = new Matrix4();
     private Screen transitionTarget;
-    // idinidispose sa susunod pang frame, para hindi huminto agad ang bagong screen
+    // Dispose the previous screen on the next frame to avoid delaying the new screen.
     private Screen retiringScreen;
     private float transitionTime;
     private float transitionOut;
@@ -41,7 +41,7 @@ public class Main extends Game {
 
     @Override
     public void create() {
-        batch = new SpriteBatch(4000);   // mas malaking batch, mas kaunting flush pag maraming bala
+        batch = new SpriteBatch(4000);   // A larger batch reduces flushes during dense projectile patterns.
         Pixmap pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pm.setColor(Color.WHITE);
         pm.fill();
@@ -56,7 +56,7 @@ public class Main extends Game {
         windowActive = false;
         Screen current = getScreen();
         if (current != null) current.pause();
-        // pause pag minimized
+        // Pause screen-specific audio while the window is inactive.
         if (current instanceof MenuScreen) {
             ((MenuScreen) current).pauseMusic();
         } else if (current instanceof BossBattleScreen) {
@@ -69,7 +69,7 @@ public class Main extends Game {
         windowActive = true;
         Screen current = getScreen();
         if (current != null) current.resume();
-        // resume pag balik
+        // Resume screen-specific audio when the window becomes active again.
         if (current instanceof MenuScreen) {
             ((MenuScreen) current).resumeMusic();
         } else if (current instanceof BossBattleScreen) {
@@ -106,7 +106,7 @@ public class Main extends Game {
         beginTransition(next, SCREEN_FADE_OUT);
     }
 
-    // gamitin ito kapag itim na ang lumang screen: hindi na kailangan ng dobleng fade-out
+    // Use this when the current screen is already black to avoid a second fade-out.
     public void transitionFromBlack(Screen next) {
         beginTransition(next, 0f);
     }
@@ -139,9 +139,8 @@ public class Main extends Game {
 
     @Override
     public void render() {
-        // isang texture upload kada frame, kahit anong screen pa ang bukas:
-        // dati isa lang ang nagpapasa (ang battle preload), kaya natutulugan
-        // ang mga na-queue sa ibang screen at napipilitang mag-load nang sabay
+        // Pump all queued texture uploads here so requests from any screen progress,
+        // while limiting GPU uploads to one texture per frame.
         TextureStream.pump();
 
         if (retiringScreen != null) {

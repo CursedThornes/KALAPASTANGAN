@@ -7,8 +7,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Ang chart ang pinakamadaling masira nang tahimik: isang beat na mali, wala nang tugma sa kanta.
- * Dito naka-pin ang mga numerong galing sa README at sa analyze_beats.py.
+ * A beat-timing regression can desynchronize gameplay from the soundtrack.
+ * These assertions pin chart timings to the analyzed audio.
  */
 public class BattleChartTest {
     private static final float EPS = 0.01f;
@@ -28,7 +28,7 @@ public class BattleChartTest {
             BattleChart.sequenceStartTime(offset, beat, BattleChart.P1_SEQ, 0), 1e-4f);
         assertEquals(offset + 244f * beat,
             BattleChart.sequenceStartTime(offset, beat, BattleChart.P1_SEQ, 4), 1e-4f);
-        // clamp: walang crash pag labas sa range
+        // Values outside the chart range must clamp instead of causing an error.
         assertEquals(BattleChart.sequenceStartTime(offset, beat, BattleChart.P1_SEQ, 4),
             BattleChart.sequenceStartTime(offset, beat, BattleChart.P1_SEQ, 99), 1e-4f);
     }

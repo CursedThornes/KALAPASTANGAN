@@ -31,7 +31,7 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
     private static final float WAKE_ANIMATION_MAX_DURATION = 16f;
     private static final float WAKE_ALARM_DELAY = 1.25f;
     private static final int PRELOAD_FRAME_INTERVAL = 2;
-    // oras bago pakawalan ang video player ng cutscene, para hindi na ito buhatin pagpasok sa gameplay
+    // Release the cutscene player before gameplay begins to reduce transition load.
     private static final float VIDEO_RELEASE_TIME = 0.4f;
 
     private final Main game;
@@ -157,8 +157,8 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
         }
     }
 
-    // habang may video pa, dito na dinedecode sa background ang mga texture ng
-    // kwarto/kusina at ng laban, para walang hintuan pagpasok sa gameplay
+    // Preload bedroom, kitchen, and battle textures while the cutscene is playing
+    // so they are ready when gameplay starts.
     private void preloadNextScreenTextures() {
         if (nextScreen instanceof GameScreen) {
             if (preloadFrame++ % PRELOAD_FRAME_INTERVAL == 0) {
@@ -167,8 +167,7 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
         }
     }
 
-    // tapos na ang cutscene video, wala nang silbi: pakawalan agad para wala nang
-    // buhatin pang mabigat sa sandaling lumipat na sa gameplay
+    // Release the cutscene player once the wake-up transition no longer needs it.
     private void releaseCutsceneVideo() {
         if (videoPlayer == null || wakeElapsed < VIDEO_RELEASE_TIME) return;
         VideoPlayer player = videoPlayer;

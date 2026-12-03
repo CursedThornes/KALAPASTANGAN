@@ -217,7 +217,7 @@ public class DialogueScriptTest {
         assertEquals("Did you hear that? -> yes, really", s.nodes.get(0).text);
     }
 
-    /** Ang tunay na script ng demo, para hindi ito mabasag nang tahimik. */
+    /** Load the real demo script so broken labels or commands fail the test. */
     @Test
     public void demoScriptStillParses() throws IOException {
         File file = new File("../assets/Dialogue/scene1.txt");
@@ -230,7 +230,7 @@ public class DialogueScriptTest {
         assertTrue("script needs at least one choice", hasChoice(s));
     }
 
-    /** Kapitulo 2: LUNA chapter card, blangkong entablado muna, at linya ni Luna. */
+    /** Verify Luna's chapter card, empty opening stage, and dialogue. */
     @Test
     public void lunaChapterScriptStartsAtItsChapter() throws IOException {
         File file = new File("../assets/Dialogue/scene2.txt");
@@ -240,7 +240,7 @@ public class DialogueScriptTest {
 
         assertNotNull(script.labels.get("start"));
 
-        // Walang tauhan sa entablado sa simula: !expr none muna bago lumabas si Luna.
+        // The script must hide all characters before Luna's first appearance.
         assertEquals(DialogueScript.Type.CHAPTER, script.nodes.get(0).type);
         assertEquals(DialogueScript.Type.EXPR, script.nodes.get(1).type);
         assertEquals("none", script.nodes.get(1).text);

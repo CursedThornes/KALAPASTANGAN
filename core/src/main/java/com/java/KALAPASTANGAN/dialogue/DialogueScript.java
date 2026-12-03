@@ -12,7 +12,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-// basahin ang text file, gawing nodes at labels
+// Parses dialogue files into labeled nodes for the dialogue runner.
 public class DialogueScript {
     public enum Type {
         LINE, CHOICE, GOTO, SET, IF, TRUST, MIND, IFTRUST, IFMIND,

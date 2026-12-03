@@ -70,7 +70,7 @@ public class BossBattleScreen extends ScreenAdapter {
     private static final String[] CHOICE_CARD_RANKS = { "JACK", "KING", "QUEEN" };
     private static final String[] TAROT_CARD_NAMES = { "FOOL", "MAGICIAN", "HIGHPRIEST", "EMPRESS", "DEATH" };
 
-    // mga texture ng laban. hinahati-hati ang pag-load para walang mahabang hintuan
+    // Load battle textures incrementally to avoid long frame stalls.
     private static final String BACKGROUND_TEXTURE = "Images/Backgrounds/Gameplay/BackgroundTest.png";
     private static final String TOP_LINE_TEXTURE = "Images/UI/Menu/TOPLINE1.png";
     private static final String CHOICE_INDICATOR_TEXTURE =
@@ -101,7 +101,8 @@ public class BossBattleScreen extends ScreenAdapter {
     private static final int ENEMY_MAX_3 = 100;
     private static final int ENEMY_MAX_4 = 140;
     private static final float PHASE_INTRO_TIME = 3.6f;
-    // naka-align sa loudness peaks. 27.74s at 42.75s, dati sumasabog bago ang hit
+    // Align these effects to the loudness peaks at 27.74s and 42.75s; earlier
+    // timings triggered before the corresponding audio hits.
     private static final float[] P2_GLITCH_HITS = {
         27.720f, 37.370f, 42.720f, 46.995f, 51.810f, 56.615f, 61.425f, 65.785f, 70.750f
     };
@@ -114,7 +115,7 @@ public class BossBattleScreen extends ScreenAdapter {
     private static final String PRESENTATION_IDLE_TWO = "presentation_idle2";
     private static final String PRESENTATION_TALKING = "presentation_talking";
     private static final String PRESENTATION_LAUGHING = "presentation_laughing";
-    // silweta pa lang: hindi pa nakikita ang mukha hanggang banggitin siya ng eksena
+    // Show a silhouette until the script reveals the character.
     private static final String PRESENTATION_SHADOW = "shadow";
     private static final DialoguePresentation LUNA_PRESENTATION = new DialoguePresentation(
         "Dialogue/scene2.txt",
@@ -303,7 +304,7 @@ public class BossBattleScreen extends ScreenAdapter {
     private int battlePhase;
     private float battleMix, battleUi, phaseT, hitFlash, shakeAmount, battleMusicMix, cameraFxBlend;
     private float arenaScreenTop;
-    // paraan ng pag-mapa ng cursor papasok sa arena
+    // Transform pointer coordinates from camera space into arena space.
     private float arenaViewCx, arenaViewCy, arenaPivotX, arenaPivotY, arenaRot, arenaScale = 1f;
     private boolean arenaPointerReady;
     private int menuSel, enemyHp = ENEMY_MAX, trust, round, deaths;
@@ -382,7 +383,7 @@ public class BossBattleScreen extends ScreenAdapter {
         grain = MenuTextures.grain(GRAIN_SIZE);
         vignette = MenuTextures.vignette();
 
-        // isang folder kada character: Images/Characters/<NAME>/{Sprites,Portraits}
+        // Each character has separate sprite and portrait folders under Images/Characters/<NAME>.
         sprites.put("normal", loadTexture(SPRITE_FOLDER + "Austine_bandageOff.png"));
         sprites.put("bandageoff", loadTexture(SPRITE_FOLDER + "Austine_bandageOff.png"));
         sprites.put("screaming", loadTexture(SPRITE_FOLDER + "Austine_screaming.png"));
@@ -482,7 +483,7 @@ public class BossBattleScreen extends ScreenAdapter {
         }
         arena.configure(BATTLE_BPM, BEAT_OFFSET);
         arena.loadVis(Gdx.files.internal(BATTLE_VIS));
-        // Kapitulo 2: si Luna sa may pintuan. Dialogue lang muna, wala pang laban.
+        // Chapter 2 begins with Luna's dialogue before her battle.
         if (LUNA_PRESENTATION.speakerName.equalsIgnoreCase(chapter)) {
             startDialoguePresentation(LUNA_PRESENTATION);
         } else if (BASILYO_PRESENTATION.speakerName.equalsIgnoreCase(chapter)) {
@@ -526,7 +527,7 @@ public class BossBattleScreen extends ScreenAdapter {
         paths.add(SPRITE_FOLDER + "Austine_Angry.png");
         for (String name : TAROT_CARD_NAMES) paths.add(TAROT_FOLDER + name + ".jpg");
         for (String rank : CHOICE_CARD_RANKS) paths.add(CHOICE_FOLDER + rank + ".png");
-        // eksena 2: mabibigat din ito, kaya habang may video pa ay dito na pinapasadahan
+        // Preload the heavier second-scene assets while the cutscene is still playing.
         paths.add(LUNA_PRESENTATION.backgroundPath);
         paths.add(LUNA_PRESENTATION.idleOnePath);
         paths.add(LUNA_PRESENTATION.idleTwoPath);
@@ -541,15 +542,15 @@ public class BossBattleScreen extends ScreenAdapter {
     }
 
     /**
-     * Isang kahilingan kada tawag, at paisa-isang upload kada frame. Ang decode
-     * ay ginagawa sa background thread, kaya wala nang mahabang hintuan.
-     * true kapag naipasa na lahat sa GPU.
+     * Queue each asset once and upload one texture per frame. Decoding runs on a
+     * background thread to avoid long pauses.
+     * @return true when every requested texture has been uploaded to the GPU.
      */
     public static boolean preloadStep() {
         if (preloadCursor < PRELOAD_PATHS.length) {
             TextureStream.request(PRELOAD_PATHS[preloadCursor++], true);
         }
-        // ang upload ay isa na kada frame sa Main.render(), para hindi dalawahan
+        // Main.render() performs the single-per-frame upload; avoid duplicate uploads here.
         if (preloadCursor < PRELOAD_PATHS.length) return false;
         for (String path : PRELOAD_PATHS) {
             if (TextureStream.isPending(path)) return false;
@@ -557,7 +558,7 @@ public class BossBattleScreen extends ScreenAdapter {
         return true;
     }
 
-    /** Pakawalan ang mga na-preload na hindi pa nagamit, tuwing lalabas ng gameplay. */
+    /** Release preloaded textures that were not consumed when leaving gameplay. */
     public static void releasePreload() {
         TextureStream.releaseAll();
         preloadCursor = 0;
@@ -760,7 +761,7 @@ public class BossBattleScreen extends ScreenAdapter {
         systemCursorHidden = hide;
     }
 
-    // camera space -> loob ng arena, para sumunod ang puso sa cursor
+    // Convert camera-space coordinates into arena space so the heart follows the pointer.
     private void updateArenaPointer(boolean available) {
         if (battlePhase == B_NONE || !available || !arenaPointerReady || arenaScale <= 0.0001f) {
             arena.clearPointer();
@@ -814,7 +815,7 @@ public class BossBattleScreen extends ScreenAdapter {
         if (dialoguePresentation != null) return;
         lunaBattleStarted = false;
         lunaBattleComplete = false;
-        // tigil ang musika ng laban bago magsimula ang eksena
+        // Stop battle music before starting the dialogue presentation.
         if (battleMusic != null) battleMusic.stop();
         if (phaseTwoMusic != null) phaseTwoMusic.stop();
         if (phaseThreeMusic != null) phaseThreeMusic.stop();
@@ -844,8 +845,8 @@ public class BossBattleScreen extends ScreenAdapter {
         layoutWidth = -1f;
         auto = false;
         skipMode = false;
-        // blangko muna ang entablado: lalabas lang ang tauhan kapag binanggit siya
-        // ng script (!expr shadow / !expr luna)
+        // Keep the stage empty until the script introduces a character with
+        // !expr shadow or !expr luna.
         shownExpression = "none";
         previousSprite = null;
         crossFade = 1f;
@@ -904,7 +905,7 @@ public class BossBattleScreen extends ScreenAdapter {
         return QUICK_LABELS_RELEASE;
     }
 
-    // debug lang: deretso sa phase, walang balik sa simula ng laban
+    // Start directly at the requested phase for debugging.
     private void jumpToPhase(int phase) {
         deaths = 0;
         if (phase == 2) startPhaseTwo(false);
@@ -1078,7 +1079,7 @@ public class BossBattleScreen extends ScreenAdapter {
 
     private Texture portraitFor(DialogueScript.Node n) {
         if (n == null || n.speaker.isEmpty()) return null;
-        if (n == portraitNode) return portraitLookup;   // isang lookup kada linya, hindi kada frame
+        if (n == portraitNode) return portraitLookup;   // Cache one portrait lookup per line instead of repeating it every frame.
         portraitNode = n;
         portraitLookup = portraits.get(n.speaker.toUpperCase(Locale.ROOT));
         return portraitLookup;
@@ -1146,7 +1147,7 @@ public class BossBattleScreen extends ScreenAdapter {
 
     // battle
 
-    // kanta ng kasalukuyang phase
+    // Return the soundtrack for the current phase.
     private Music activeMusic() {
         return phaseFour ? phaseFourMusic : phaseThree ? phaseThreeMusic
             : phaseTwo ? phaseTwoMusic : battleMusic;
@@ -1254,7 +1255,7 @@ public class BossBattleScreen extends ScreenAdapter {
         return FLAVOR[round % FLAVOR.length];
     }
 
-    // phase 3 pinakamalakas, isang hakbang pababa ang iba
+    // Phase 3 has the highest action pressure; other phases use one lower step.
     private float battleMusicGain() {
         return (phaseTwo || phaseThree || phaseFour) ? PHASE3_MUSIC_VOLUME : BATTLE_MUSIC_VOLUME;
     }
@@ -1275,7 +1276,7 @@ public class BossBattleScreen extends ScreenAdapter {
     private void updateBattleMusic(float delta) {
         Music m = activeMusic();
         if (m == null) return;
-        // song-locked, kaya patayin ang kanta pag umalis
+        // Stop the song-locked track when leaving this phase.
         if (confirmQuit || logOpen || fakeHold) {
             if (m.isPlaying()) {
                 m.pause();
@@ -1303,7 +1304,7 @@ public class BossBattleScreen extends ScreenAdapter {
         m.setVolume(battleMusicMix * battleMusicGain() * GameSettings.musicVolume());
     }
 
-    // oras para pumili = natitira bago ang susunod na boundary
+    // The remaining time is the interval until the next sequence boundary.
     private float computePickSeconds() {
         float pos = songPosition();
         if (pos < 0f || nextSeq >= arena.sequenceCount()) return 4f;
@@ -1405,7 +1406,7 @@ public class BossBattleScreen extends ScreenAdapter {
         return phaseT >= lunaChoiceDuration;
     }
 
-    // kung walang natapos, kung sino ang nauna, sya na
+    // If no action resolves, use the first choice recorded.
     private void resolveOutcome() {
         if (phaseFour) { outcome = "survived"; return; }
         if (phaseThree) { outcome = "survived"; return; }
@@ -1962,7 +1963,7 @@ public class BossBattleScreen extends ScreenAdapter {
         return MathUtils.clamp(u, 0f, 1f);
     }
 
-    // MAYDAY: parang voice caption lang, puro puting linya na sumisigaw on beat
+    // MAYDAY uses white, beat-synchronized lines as a visual voice caption.
     private void drawPhaseTwoSignal(SpriteBatch batch) {
         float a = battleUi;
         if (a <= 0.01f) return;
@@ -2559,7 +2560,7 @@ public class BossBattleScreen extends ScreenAdapter {
             scale = MathUtils.lerp(1f, arena.fxScale(), cameraFxBlend);
             focus = arena.fxFocus() * cameraFxBlend;
         }
-        // 0:10-0:20: hinahatak ng broadcast ang camera sa puso
+        // From 0:10 to 0:20, the broadcast pulls the camera toward the heart.
         float camFocus = Math.max(focus, maydayCinema * 0.62f);
         camera.update();
         viewport.apply(false);
@@ -2569,7 +2570,7 @@ public class BossBattleScreen extends ScreenAdapter {
         if (fighting) {
             float acx = arenaX + arenaS / 2f + arena.arenaShiftX();
             float acy = arenaY + arenaS / 2f + arena.arenaShiftY();
-            // box ang umiikot sa sariling axes, kaya kasama ang casing sa fit
+            // The arena rotates around its own axes, so include its frame when fitting it.
             float boxSpin = be >= 0.99f && !phaseFour ? arena.spinAngle() : 0f;
             float radians = Math.abs(rot + boxSpin) * MathUtils.degreesToRadians;
             float extent = arenaS / 2f * (Math.abs(MathUtils.cos(radians)) + Math.abs(MathUtils.sin(radians)));
@@ -2588,7 +2589,7 @@ public class BossBattleScreen extends ScreenAdapter {
                 .rotate(0f, 0f, 1f, rot)
                 .scale(worldScale, worldScale, 1f)
                 .translate(-pivotX, -pivotY, 0f);
-            // itabi ang kaparehong transform para maibalik ang cursor papasok sa arena
+            // Preserve the transform so pointer coordinates can be converted back into arena space.
             arenaViewCx = viewCx;
             arenaViewCy = viewCy;
             arenaPivotX = pivotX;
@@ -2606,7 +2607,7 @@ public class BossBattleScreen extends ScreenAdapter {
         }
 
         batch.begin();
-        // full-screen mono, 9 hit lang
+        // Apply nine full-screen monochrome impacts.
         boolean monochromeActive = (phaseTwo || phaseThree) && monoShader != null && monoT > 0f;
         if (monochromeActive) {
             batch.setShader(monoShader);
@@ -2690,7 +2691,7 @@ public class BossBattleScreen extends ScreenAdapter {
             if (battlePhase == B_MENU) drawBattleMenu(batch, battleUi);
         }
 
-        // fx: sya na ang mag-fade
+        // Fade this effect independently.
         if (fighting) arena.drawOverlay(batch, pixel, visX, visY, visW, visH, worldTransform);
         if (fighting) {
             batch.setTransformMatrix(identityTransform);
@@ -3084,12 +3085,12 @@ public class BossBattleScreen extends ScreenAdapter {
     }
 
     // battle square: black field, casing, decorations
-    // px na kinakain ng squeeze kada gilid
+    // Pixels removed from each side by the squeeze effect.
     private float arenaInset() {
         return arenaS * 0.26f * arena.squeeze();
     }
 
-    // itutok ang arena sa playfield, kasama ang squeeze
+    // Center the arena on the playfield, including its squeeze offset.
     private void syncArena() {
         float ins = arenaInset();
         arena.setAssist(Math.min(2, deaths));
@@ -3154,7 +3155,7 @@ public class BossBattleScreen extends ScreenAdapter {
                 9f, a * (i < trust ? 1f : 0.25f));
         }
 
-        // panel-relative pa rin, caller ang bahala sa transform
+        // Coordinates remain panel-relative; the caller applies the transform.
         float hx = clampHudX(panelX + 10f, 260f);
         float hy = clampHudY(panelY + panelH + 34f, nameFont.getLineHeight() + 16f);
         float hpBarY = hy - 16f;
@@ -3235,7 +3236,7 @@ public class BossBattleScreen extends ScreenAdapter {
         batch.setColor(white ? 1f : 0f, white ? 1f : 0f, white ? 1f : 0f, a);
         batch.draw(pixel, visX, visY, visW, visH);
         if (white) {
-            // punit na slabs para mukhang printed
+            // Draw torn slabs to create a printed-paper effect.
             batch.setColor(0f, 0f, 0f, a * 0.55f);
             for (int i = 0; i < 3; i++) {
                 batch.draw(pixel, visX, visY + visH * (0.18f + 0.3f * i), visW, visH * 0.02f);
@@ -3486,7 +3487,7 @@ public class BossBattleScreen extends ScreenAdapter {
         float x = sceneX + sceneW / 2f - width / 2f;
         float y = panelY + panelH * 0.9f + (float) Math.sin(time * 1.7f) * 2f + cast * 10f;
 
-        // glow sa likod pag kumakanta/umaatake siya
+        // Add a glow behind Luna while she sings or attacks.
         batch.setColor(0.55f, 0.82f, 1f, alpha * (0.10f + 0.28f * cast + 0.12f * energy));
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
         float grow = 1f + 0.035f + 0.05f * cast;
@@ -3561,7 +3562,7 @@ public class BossBattleScreen extends ScreenAdapter {
             h = w * t.getHeight() / t.getWidth();
         }
         if (shadow) {
-            // madilim na pigura lang sa may pintuan, wala pang detalye
+            // Keep the doorway figure as a silhouette until the reveal.
             batch.setColor(0.055f, 0.062f, 0.095f, alpha * 0.96f);
         } else {
             batch.setColor(1f, 1f - fear * 0.22f, 1f - fear * 0.38f, alpha);
@@ -3623,7 +3624,7 @@ public class BossBattleScreen extends ScreenAdapter {
         bLayoutW = -1f;
     }
 
-    // pause pag nawala ang focus
+    // Pause battle music while the application loses focus.
     public void pauseMusic() {
         saveProgress();
         if (battleMusic != null) battleMusic.pause();
@@ -3632,7 +3633,7 @@ public class BossBattleScreen extends ScreenAdapter {
         if (phaseFourMusic != null) phaseFourMusic.pause();
     }
 
-    // resume pag bumalik
+    // Resume battle music when the application regains focus.
     public void resumeMusic() {
         Music m = activeMusic();
         if (m != null && battleMusicStarted && !battleMusicEnded

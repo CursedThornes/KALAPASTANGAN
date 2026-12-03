@@ -11,10 +11,10 @@ public final class GameSettings {
     public static float sfx = 1f;
     public static float voice = 1f;
     public static float textSpeed = 1f;
-    // control sa laban: false = WASD, true = cursor
+    // Select keyboard navigation (false) or mouse navigation (true) in battle.
     public static boolean battleMouse;
-    // debug point menu on U and battle phase shortcuts on F5-F8. on by default;
-    // pass -Dkalapastangan.debug=false para mawala sa release build
+    // Debug menu uses U; F5-F8 start battle phases. Enabled by default.
+    // Set -Dkalapastangan.debug=false on the game JVM to disable debug controls.
     public static final boolean DEBUG = !"false".equalsIgnoreCase(System.getProperty("kalapastangan.debug"));
 
     private GameSettings() {

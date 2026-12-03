@@ -9,7 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 
-// values galing sa spectrum file
+// Values are loaded from the audio spectrum file.
 public final class BeatViz {
     public static final int BANDS = 32;
     private static final int HEADER_SIZE = 16;

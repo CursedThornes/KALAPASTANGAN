@@ -71,7 +71,7 @@ public final class BattleChart {
     public static final String[] P2_NAMES = {
         "MAYDAY", "RUPTURE", "STATIC", "SIGNAL", "SIGAW"
     };
-    // 9 mono glitch, hiwalay sa boss ang timing kasi buong screen ang tinitira
+    // Sequence 9 is a full-screen monochrome glitch and uses independent timing.
     public static final float[] P2_CUES = {
         0.008f, 0.42f, 1f, 8.005f, 0.35f, 0f, 16.002f, 0.9f, 2f, 23.998f, 0.28f, 0f,
         31.995f, 0.37f, 1f, 36.001f, 0.9f, 2f, 40.008f, 0.33f, 0f, 48.005f, 0.37f, 1f,
@@ -107,14 +107,14 @@ public final class BattleChart {
     // chart ends this early so the box can close
     public static final float TAIL_BEATS = 1.5f;
 
-    // teleport set-piece: 49.3-51.4s, apat na blast, kada 2 beats
+    // Teleport set piece: four blasts every two beats from 49.3s to 51.4s.
     public static final float[] TP_BEATS = { 141f, 143f, 145f, 147f };
     // station = {x, y, tilt}
     public static final float[][] TP_ST = {
         {-1f, 0.25f, -12f}, {1f, -0.25f, 13f}, {-1f, 0.25f, -15f}, {1f, -0.25f, 17f}
     };
 
-    // palettes: baga/kalawang/amber, dugo/apoy/dilaw, bakal/buto/isang puting ilaw
+    // Palettes progress through ember, blood, and steel tones.
     public static final float[][] P1_PALETTE = {
         {0.48f, 0.23f, 0.08f},
         {0.82f, 0.25f, 0.045f},
@@ -245,7 +245,7 @@ public final class BattleChart {
         return (seq[clamp(i, 0, seq.length - 1)][1] - seq[clamp(i, 0, seq.length - 1)][0] - tailBeats) * beat;
     }
 
-    // menu = gap ng SEQ. song-locked kaya zero talaga sa boundary
+    // The menu occupies the gap between sequences and is aligned to the song boundary.
     public static float menuStartTime(float offset, float beat, float[][] seq, int afterSeq) {
         return offset + seq[clamp(afterSeq, 0, seq.length - 2)][1] * beat;
     }

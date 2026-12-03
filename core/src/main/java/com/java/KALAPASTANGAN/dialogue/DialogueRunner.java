@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-// naglalakad sa script. hinto sa lines, choices, chapter, battle
+// Advances through a script and pauses at lines, choices, chapters, and battles.
 public class DialogueRunner {
     public static final int STAT_MIN = 0;
     public static final int STAT_MAX = 10;
@@ -108,7 +108,7 @@ public class DialogueRunner {
         return f;
     }
 
-    // true pag lumala ang estado ni Maria
+    // True when Maria's state has worsened.
     public boolean consumeMindSpike() {
         int now = mind("maria");
         boolean spiked = now > lastMind;
@@ -116,7 +116,7 @@ public class DialogueRunner {
         return spiked;
     }
 
-    // tapos na ang line/chapter
+    // Advance past the current line or chapter.
     public void next() {
         if (finished) return;
         if (current == null || (current.type != DialogueScript.Type.LINE
@@ -127,7 +127,7 @@ public class DialogueRunner {
         step();
     }
 
-    // tapos na ang laban
+    // Resume the script after a battle node completes.
     public void completeBattle() {
         if (finished) return;
         if (current == null || current.type != DialogueScript.Type.BATTLE) {

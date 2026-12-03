@@ -64,8 +64,7 @@ public class GameScreen extends ScreenAdapter {
         "back_idle", "back_walk", "front_idle", "front_walk",
         "left_idle", "left_walk", "right_idle", "right_walk"
     };
-    // pixel art lahat, kaya walang mipmaps: mura lang ang upload, kaya kayang
-    // ipasa sa background bago pa mabuo ang screen
+    // These pixel-art textures do not need mipmaps and can be decoded off-thread.
     private static final String[] STREAMED_TEXTURES = buildStreamedTextures();
 
     private static String[] buildStreamedTextures() {
@@ -82,8 +81,8 @@ public class GameScreen extends ScreenAdapter {
     }
 
     /**
-     * I-queue na ang mga texture ng kwarto/kusina bago pa buuin ang screen:
-     * sa background na dinedecode, at isa-isa lang na upload kada frame.
+     * Queue bedroom and kitchen textures before creating the screen.
+     * Decoding runs in the background; GPU uploads are limited to one per frame.
      */
     public static void requestTextures() {
         for (String path : STREAMED_TEXTURES) TextureStream.request(path, false);
@@ -525,7 +524,7 @@ public class GameScreen extends ScreenAdapter {
         String message = WAKE_DIALOGUE[wakeDialogueIndex];
         int visibleCharacters = Math.min(message.length(),
             (int) (dialogueElapsed * DIALOGUE_CHARACTERS_PER_SECOND));
-        // walang bagong String kada frame: hanggang sa na-type na karakter lang
+        // Draw only the visible substring to avoid allocating a new String each frame.
         dialogueFont.draw(game.batch, message, panelX + 44f, panelY + panelHeight - 58f,
             0, visibleCharacters, 0f, Align.left, false);
 

@@ -12,15 +12,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
-// si Luna: mga note, buwan, haligi ng ilaw. hiwalay sa BattleArena para hindi na lumobo lalo.
-// lahat ng coords dito ay local sa arena (0..L), si BattleArena ang nag-convert sa screen
+// Renders Luna's notes, moon, and light pillars separately from BattleArena.
+// Coordinates are local to the arena (0..L); BattleArena applies the screen transform.
 final class LunaLayer {
     private static final float L = 300f;
     private static final int BANDS = 20;
-    private static final float FALL = 0.95f;       // segundong bumabagsak ang note bago ang tunog
+    private static final float FALL = 0.95f;       // Seconds a note falls before the corresponding sound.
     private static final float IMPACT_LEN = 0.34f;
 
-    // patayin kung gusto lang ng chart
+    // Disable reactive effects to inspect the chart without audio-driven animation.
     static boolean REACTIVE = true;
 
     private static final int E_NOTE = 0, E_RING = 1, E_PILLAR = 2;
@@ -102,7 +102,7 @@ final class LunaLayer {
         visFrames = frames;
     }
 
-    // buong reset: chart, atake, fx
+    // Reset the chart, attacks, and visual effects.
     void reset() {
         clearWorld();
         for (int i = 0; i < SN; i++) sLife[i] = 0f;
@@ -112,7 +112,7 @@ final class LunaLayer {
         fluxPrev = fluxAvg = cool = 0f;
     }
 
-    // atake at chart lang, nandito pa ang fx
+    // Clear chart events and attacks while preserving visual effects.
     void clearWorld() {
         evs.clear();
         next = 0;
@@ -128,7 +128,7 @@ final class LunaLayer {
         pillars.clear();
     }
 
-    // wala nang epekto pag hindi na si Luna
+    // Stop Luna-specific motion and effects when she is inactive.
     void idle() {
         zoom = zoomV = tilt = tiltV = panX = panY = panVX = panVY = rot = castV = hitT = 0f;
     }
@@ -162,7 +162,7 @@ final class LunaLayer {
         hitT = Math.max(0f, hitT - d);
         impactT = Math.max(0f, impactT - d);
         flash = Math.max(0f, flash - d * 3.2f);
-        // dahan-dahang yugyog, isang ikot kada 16 beat
+        // Add a slow shake that completes one cycle every 16 beats.
         float sway = MathUtils.sin((songPos - offset) / beatLen * MathUtils.PI / 8f) * 1.1f * en;
         rot = MathUtils.clamp(tilt + sway, -3.5f, 3.5f);
         float panPhase = (songPos - offset) / beatLen * MathUtils.PI / 8f;
@@ -187,7 +187,7 @@ final class LunaLayer {
         }
     }
 
-    // sabay sa kick ng piano
+    // Synchronize this effect with the piano kick.
     void kick() {
         zoomV += 0.03f + 0.11f * en;
         castV = Math.max(castV, 0.35f);
@@ -264,7 +264,7 @@ final class LunaLayer {
 
     // simulation
 
-    // true kapag may tumama sa puso. BattleArena ang bahala sa hitPlayer()
+    // Return true when a note hits the heart; BattleArena handles player damage.
     boolean step(float roundT, float songPos, float d, float hx, float hy, float hitR,
                  boolean live, int assist) {
         while (next < evs.size() && evs.get(next).t <= roundT) {
@@ -393,8 +393,8 @@ final class LunaLayer {
         pillars.add(q);
     }
 
-    // sinisilip ang spectrum FALL segundo sa hinaharap. pag may papasok na tunog, ihuhulog
-    // ang note para tumama sa gitna ng arena mismo sa tunog. pitch = x
+    // Look ahead by FALL seconds in the spectrum. Spawn notes so they reach the
+    // arena center on the corresponding sound; pitch determines the horizontal position.
     private float sample(float t, int ch) {
         if (vis == null) return 0f;
         float dur = visFrames / (float) visFps;
@@ -441,7 +441,7 @@ final class LunaLayer {
         }
     }
 
-    // chart. beats = local sa sequence, pero naka-snap sa totoong beat ng kanta (g())
+    // Chart beats are local to the sequence and snapped to the song beat through g().
 
     private float g(float n) { return grid + n; }
 
@@ -452,7 +452,7 @@ final class LunaLayer {
     private int rg() { return rng.nextInt(5); }
 
     private void ev(float at, int kind, float... p) {
-        if (at >= len) return;     // huwag lumampas sa dulo ng sequence
+        if (at >= len) return;     // Ignore events beyond the end of the sequence.
         Ev e = new Ev();
         e.t = at * beat;
         e.k = kind;
@@ -484,7 +484,7 @@ final class LunaLayer {
         }
     }
 
-    // glissando sa itaas
+    // Glissando across the upper part of the arena.
     private void run(float at, int n, float step, boolean right, float spd) {
         for (int i = 0; i < n; i++) {
             float u = n == 1 ? 0.5f : i / (float) (n - 1);
@@ -493,7 +493,7 @@ final class LunaLayer {
         }
     }
 
-    // sabay-sabay na hulog, dalawang butas
+    // Drop notes simultaneously while leaving two gaps.
     private void chord(float at, float spd) {
         int gap = rg();
         for (int i = 0; i < 8; i++) {
@@ -502,17 +502,17 @@ final class LunaLayer {
         }
     }
 
-    // singsing na lumalabas mula sa gitna
+    // Expand rings outward from the center.
     private void ripple(float at, float x, float y, float spd, float gapAng, float gapW, float warn) {
         ring(at, x, y, 4f, spd, gapAng, gapW, warn);
     }
 
-    // singsing na pumapasok, maghanap ng butas
+    // Contract the ring inward while preserving a safe gap.
     private void collapse(float at, float gapAng, float spd, float warn) {
         ring(at, L / 2f, L / 2f, 235f, -spd, gapAng, 90f, warn);
     }
 
-    // isa-isang haligi, parang piano key na pinipindot
+    // Activate the light pillars one at a time like piano keys.
     private void keys(float at, int n, float step, boolean vertical, boolean reverse,
                       float warn, float width) {
         for (int i = 0; i < n; i++) {
@@ -524,7 +524,7 @@ final class LunaLayer {
         }
     }
 
-    // pader ng ilaw, dalawang column ang butas
+    // Create a wall of light with two open columns.
     private void wall(float at, boolean vertical, int n, int gap, float warn) {
         float pitch = L / n;
         for (int i = 0; i < n; i++) {
@@ -556,14 +556,14 @@ final class LunaLayer {
         }
     }
 
-    // AFTERIMAGE: ang pangalawa ay salamin ng una
+    // Draw the second afterimage as a mirrored copy of the first.
     private void echo(float at, boolean mirror, boolean withRipple) {
         run(at, 8, 0.4f, !mirror, 155f);
         if (withRipple) ripple(at + 3f, L / 2f, L / 2f, 115f, mirror ? 180f : 0f, 80f, 2.2f);
     }
 
-    // tawagin sa dulo ng buildSeqLuna. startBeat = simula ng sequence sa kanta (beats),
-    // lenBeats = haba nito
+    // Call at the end of buildSeqLuna. startBeat is the sequence start in song beats.
+    // lenBeats is the event duration in beats.
     void build(int idx, float startBeat, float lenBeats, float beatLen) {
         clearWorld();
         beat = beatLen;
@@ -618,7 +618,7 @@ final class LunaLayer {
                 wall(g(24), false, 7, rg(), 3.2f);
                 collapse(g(31), ra(), 80f, 3f);
                 break;
-            case 4: // BLUE HOUR, ito ang rurok
+            case 4: // BLUE HOUR is the sequence peak.
                 swing(g(0), 24, 0.5f, 150f, 60f);
                 ripple(g(8), L / 2f, L / 2f, 120f, ra(), 70f, 2.2f);
                 wall(g(12), true, 7, rg(), 2f);
@@ -679,7 +679,7 @@ final class LunaLayer {
                 chord(g(46), 170f);
                 chord(g(48), 175f);
                 fan(g(50), 11, 120f, 160f);
-                // pagbaba ng lahat. huling nota
+                // Bring all notes down for the final note.
                 snow(g(56), 14, 1.6f, 90f);
                 ripple(g(66), L / 2f, L / 2f, 100f, ra(), 120f, 3f);
                 snow(g(70), 6, 2f, 80f);
@@ -820,7 +820,7 @@ final class LunaLayer {
             }
         }
         if (!live) {
-            // guhit papunta sa butas para alam kung saan tatakbo
+            // Draw a guide toward the gap to show the safe route.
             float c = MathUtils.cosDeg(r.gapAng), s = MathUtils.sinDeg(r.gapAng);
             b.setColor(0.8f, 0.94f, 1f, (0.12f + 0.4f * t) * a);
             bar(b, px, cx + c * 70f * k, cy + s * 70f * k, 140f * k, 1.8f, r.gapAng);
@@ -830,7 +830,7 @@ final class LunaLayer {
         }
     }
 
-    // buwan, aurora, niyebe, at ang "piano keys" sa baba na sumusunod sa spectrum
+    // Draw the moon, aurora, snow, and spectrum-driven piano keys along the bottom.
     void drawBackdrop(SpriteBatch b, Texture px, float vx, float vy, float vw, float vh, float alpha) {
         add(b);
         float mx = vx + vw * 0.5f, my = vy + vh * 0.60f;
@@ -874,7 +874,7 @@ final class LunaLayer {
         b.setColor(1f, 1f, 1f, 1f);
     }
 
-    // sa ibabaw ng lahat: letterbox, flash, starburst, bitak ng yelo
+    // Draw the topmost effects: letterbox, flash, starburst, and ice cracks.
     void drawOverlay(SpriteBatch b, Texture px, float vx, float vy, float vw, float vh,
                      float heartX, float heartY, float kk, Matrix4 wt) {
         k = kk;

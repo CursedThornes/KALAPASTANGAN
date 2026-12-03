@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 
-// clock intro bago ang menu music
+// Clock animation shown before the menu music starts.
 public final class MenuIntro {
     private static final float LENGTH = 5f;
     private static final float SPIN_START = 1.25f;

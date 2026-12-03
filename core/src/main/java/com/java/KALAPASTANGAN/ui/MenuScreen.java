@@ -39,12 +39,12 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.video.VideoPlayer;
 import com.badlogic.gdx.video.VideoPlayerCreator;
 
-// main menu: title sa taas, limang baraha, isa kada option
+// The main menu displays its title above one tarot card for each option.
 public class MenuScreen extends ScreenAdapter {
     // ===================== Tweak these =====================
     private static final String[] OPTIONS = { "CONTINUE", "NEW GAME", "SETTINGS", "CREDITS", "EXIT" };
     private static final int CONTINUE = 0, NEW_GAME = 1, SETTINGS = 2, CREDITS = 3, EXIT = 4;
-    // isang card kada option, pareho ng order sa OPTIONS
+    // One card per option, in the same order as OPTIONS.
     private static final String[] CARD_NAMES = { "FOOL", "MAGICIAN", "HIGHPRIEST", "EMPRESS", "DEATH" };
     private static final String[] TAROT_NAMES = {
         "THE FOOL", "THE MAGICIAN", "THE HIGH PRIESTESS", "THE EMPRESS", "DEATH"
@@ -554,7 +554,7 @@ public class MenuScreen extends ScreenAdapter {
 
     // the fan
 
-    // san na ang card i, walang bobbing
+    // Return the card to its resting position when it is not highlighted.
     private void fanGeo(int i) {
         float pop = cardPop[i], sink = cardSink[i];
         float theta = (i - 2) * FAN_STEP;
@@ -579,7 +579,7 @@ public class MenuScreen extends ScreenAdapter {
         return Math.abs(lx) <= geo[2] / 2f && Math.abs(ly) <= geo[3] / 2f;
     }
 
-    // card sa ilalim ng mouse, pinakamalapit na center ang panalo
+    // If cards overlap, select the one whose center is closest to the pointer.
     private int cardAt() {
         if (time < 1.7f) return -1; // still dealing
         int n = CARD_NAMES.length;
@@ -886,8 +886,8 @@ public class MenuScreen extends ScreenAdapter {
     }
 
     private void startChoice(int i) {
-        // habang nag-fade out pa, dito na ipinapasa sa background ang mga texture
-        // ng kwarto/kusina para hindi na sila mag-load nang sabay pagpasok
+        // Preload bedroom and kitchen textures during the menu fade-out to avoid
+        // loading them all at once when gameplay begins.
         if (opensGameplay(i)) GameScreen.requestTextures();
         if (i == NEW_GAME) {
             menuMusic.stop();
@@ -897,7 +897,7 @@ public class MenuScreen extends ScreenAdapter {
         chosenTimer = 0f;
     }
 
-    // papasok ba ito sa kwarto/kusina (at hindi sa laban o snowpath)?
+    // Return whether this choice leads to the bedroom or kitchen.
     private boolean opensGameplay(int i) {
         if (i == NEW_GAME) return true;
         if (i != CONTINUE || activeSaveSlot < 0 || activeSaveSlot >= displayedSlots.length) {
@@ -913,7 +913,7 @@ public class MenuScreen extends ScreenAdapter {
         if (chosen == CONTINUE) {
             GameSaveSlots.Slot slot = GameSaveSlots.load(activeSaveSlot);
             if (slot.chapter.equals("BEDROOM") || slot.chapter.equals("KITCHEN")) {
-                // itim na ang menu dito, kaya deretso na sa papasok na fade
+                // The menu is already black; begin the incoming fade immediately.
                 game.transitionFromBlack(new GameScreen(game, activeSaveSlot, slot.playSeconds,
                     slot.chapter.equals("KITCHEN")));
             } else if (slot.chapter.equals("SNOWPATH")) {
@@ -1464,7 +1464,7 @@ public class MenuScreen extends ScreenAdapter {
         float alpha = (0.55f + beatViz.energy * 0.3f + beatViz.punch * 0.15f) * intensity;
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
         float rim = radius * 2.04f;
-        // fade ang dial kasabay ng kamay
+        // Fade the clock face together with its hands.
         batch.setColor(0.85f, 0.85f, 0.85f, alpha * 0.55f * flick);
         batch.draw(ringRegion, centerX - rim / 2f, centerY - rim / 2f, rim, rim);
         int litTick = Math.floorMod(Math.round(secSpin / 6f), 60);
@@ -1514,7 +1514,7 @@ public class MenuScreen extends ScreenAdapter {
         drawClockHand(batch, longClockHand, centerX, centerY, secondAngle, secondHandLength,
             LONG_HAND_PIVOT_X, LONG_HAND_PIVOT_Y, alpha * 0.62f);
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
-        // hub sa gitna ng kamay
+        // Keep the pivot at the center of the clock hand.
         float hubShade = 0.82f;
         batch.setColor(hubShade, hubShade, hubShade, alpha * 0.5f);
         batch.draw(softRegion, centerX - 26f, centerY - 26f, 52f, 52f);
@@ -1589,13 +1589,13 @@ public class MenuScreen extends ScreenAdapter {
         layoutDirty = true;
     }
 
-    // pause pag minimized
+    // Pause menu music while the window is inactive.
     public void pauseMusic() {
         if (menuMusic != null) menuMusic.pause();
         snowBackground.pause();
     }
 
-    // resume pag balik
+    // Resume menu music when the window becomes active again.
     public void resumeMusic() {
         if (menuMusic != null && chosen < 0 && introHandedOff) menuMusic.play();
         if (snowBackgroundStarted) snowBackground.resume();

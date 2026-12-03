@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.MathUtils;
 
-// mga texture na ginagawa sa code, hindi galing sa assets
+// Textures generated at runtime instead of loaded from asset files.
 public final class MenuTextures {
     private MenuTextures() {
     }

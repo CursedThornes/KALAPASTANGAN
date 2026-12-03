@@ -73,8 +73,7 @@ public class CardReading implements Disposable {
     private final TextureRegion[] regions;
     private final Texture soft, pixel;
     private final TextureRegion pixelRegion;
-    // mabigat ito (isang malaking background at tatlong font atlas), at hindi
-    // naman kailangan hangga't wala pang binubuksang card: ginagawa lang pagbukas
+    // The background and font atlases are large, so load them only when a card opens.
     private Texture background;
     private BitmapFont titleFont, bodyFont, smallFont;
     private final GlyphLayout glyph = new GlyphLayout();
@@ -174,7 +173,7 @@ public class CardReading implements Disposable {
         creditsScroll = Math.max(0f, creditsScroll + amount * 36f);
     }
 
-    // buksan, galing sa fan ang card
+    // Reveal the selected card from the fan.
     public void open(int index, float x, float y, float width, float height, float rotation, int mode) {
         ensureAssets();
         this.index = index;
