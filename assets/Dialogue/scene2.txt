@@ -1,7 +1,7 @@
 # KALAPASTANGAN - Chapter 2: Luna
 # Loaded by BossBattleScreen.LUNA_PRESENTATION after Austine's fight (spared or killed).
-# Empty speaker = narration. The card choices lead into !battle luna; after the fight,
-# !end returns to the menu.
+# Empty speaker = narration. The card choices lead into !battle luna. Repeated attacks
+# lead to the bad ending; defending or reasoning more often leads to the good ending.
 # Text effects: {shake}, {wave}, {red}, {gray}, {slow}, {wait=0.5}
 # Staging: !expr none = nobody on screen, !expr shadow = silhouette in the doorway,
 #          !expr luna = her sprite. She only appears once the scene mentions her.
@@ -35,6 +35,7 @@ LUNA: {slow}Stop looking for Maria.{/slow}
 : Her voice was soft and flat, like a page being turned.
 MARK: Do you know her? Have you seen her?
 LUNA: {slow}I'm telling you to stop.{/slow}
+!shake
 MARK: {shake}Then tell me where she is!{/shake}
 LUNA: That isn't what I said.
 !shake
@@ -93,4 +94,54 @@ LUNA: Don't look away. I won't be gentle, but I won't lie.
 !shake
 : The doors behind you swung shut.
 !battle luna
+
+!if luna_good_ending -> good_ending
+-> bad_ending
+
+[good_ending]
+!expr luna
+: {gray}The piano faltered. Luna lowered the knife, and the tension left her shoulders one careful breath at a time.{/gray}
+MARK: {gray}I don't want to hurt you. I should have listened.{/gray}
+LUNA: {slow}You heard me this time.{/slow}
+MARK: {gray}I know that voice.{/gray}
+LUNA: {wave}You always do. You just call it someone else when it hurts.{/wave}
+MARK: {shake}What are you talking about?{/shake}
+LUNA: {gray}You don't need a name for everything you carry.{/gray}
+: {slow}Her fingers curled around the knife's handle. Your own hand had curled in the same way.{/slow}
+MARK: {gray}I still have to find Maria.{/gray}
+LUNA: {red}Then go. Ask her what she needs. Don't answer for her.{/red}
+: {gray}The snow began to move again. Luna stepped aside from the doorway, but kept watching you as if she knew the shape of the silence you would leave behind.{/gray}
+MARK: {gray}Thank you.{/gray}
+LUNA: {slow}When you hear me again, listen for your own breath beneath the words.{/slow}
+-> luna_vanish
+
+[bad_ending]
+!expr luna
+!shake
+: {shake}The last note broke into a harsh, wavering chord. Luna held her ground.{/shake}
+MARK: {red}{shake}Move!{/shake}{/red}
+!shake
+LUNA: {red}You kept choosing to hurt me.{/red}
+MARK: {shake}Maria needs me!{/shake}
+LUNA: {slow}That's what you tell yourself when you need permission not to listen.{/slow}
+MARK: {gray}You don't know me.{/gray}
+LUNA: {wave}I know how you swallow the words you can't forgive yourself for saying.{/wave}
+: {gray}Her hand rose to her cheek. Without thinking, you lifted yours too. The piano's final chord shivered between you.{/gray}
+MARK: {shake}Stop pretending you know what I think.{/shake}
+!shake
+LUNA: {slow}{red}Then why did you know what I was going to say?{/red}{/slow}
+LUNA: {wave}When you reach Maria, don't make her answer for what you can't face.{/wave}
+LUNA: {gray}You can call me a stranger. It won't make the voice less familiar.{/gray}
+-> luna_vanish
+
+[luna_vanish]
+!flash
+!expr none
+!shake
+: {shake}The piano stopped. Luna vanished between one blink and the next. The snow kept falling over the empty doorway.{/shake}
+MARK: {shake}Luna? Where did you go?{/shake}
+: {gray}No footsteps. No answer. Only the gate ahead and the name you still had to find.{/gray}
+MARK: {slow}Maria. I still have to find Maria.{/slow}
+: {gray}You turned toward the gate and kept walking, calling her name into the snow.{/gray}
+MARK: {shake}Maria!{/shake}
 !end

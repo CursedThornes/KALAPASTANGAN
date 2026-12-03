@@ -5,6 +5,7 @@ import com.java.KALAPASTANGAN.GameSettings;
 import com.java.KALAPASTANGAN.GameSaveSlots;
 import com.java.KALAPASTANGAN.GameScreen;
 import com.java.KALAPASTANGAN.Main;
+import com.java.KALAPASTANGAN.SchoolMapScreen;
 import com.java.KALAPASTANGAN.SnowpathScreen;
 
 import java.io.FileNotFoundException;
@@ -917,9 +918,16 @@ public class MenuScreen extends ScreenAdapter {
                     slot.chapter.equals("KITCHEN")));
             } else if (slot.chapter.equals("SNOWPATH")) {
                 game.transitionFromBlack(new SnowpathScreen(game, activeSaveSlot, slot.playSeconds));
+            } else if (slot.chapter.equals("SCHOOL")) {
+                game.transitionFromBlack(new SchoolMapScreen(game, activeSaveSlot, slot.playSeconds));
             } else if (slot.chapter.equals("LUNA")) {
                 game.transitionFromBlack(new BossBattleScreen(game, activeSaveSlot,
                     "LUNA", slot.playSeconds));
+            } else if (slot.chapter.equals("BASILYO")) {
+                game.transitionFromBlack(new BossBattleScreen(game, activeSaveSlot,
+                    "BASILYO", slot.playSeconds));
+            } else if (slot.chapter.equals("CREDITS")) {
+                game.transitionFromBlack(new ToBeContinuedScreen(game));
             } else {
                 game.transitionFromBlack(new BossBattleScreen(game, activeSaveSlot,
                     slot.chapter, slot.playSeconds));

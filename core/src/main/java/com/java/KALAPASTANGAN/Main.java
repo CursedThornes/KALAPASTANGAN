@@ -227,6 +227,9 @@ public class Main extends Game {
                 lunaBattle.debugStartPhase(4);
                 next = lunaBattle;
                 break;
+            case 10:
+                next = new SchoolMapScreen(this, -1, 0f);
+                break;
             default:
                 throw new IllegalArgumentException("Unknown debug point: " + point);
         }

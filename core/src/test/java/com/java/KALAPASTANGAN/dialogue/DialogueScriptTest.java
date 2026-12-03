@@ -264,6 +264,101 @@ public class DialogueScriptTest {
         assertTrue("Luna's battle must follow the conversation choices", lunaBattle > lunaChoice);
     }
 
+    @Test
+    public void austineBattleStyleChoosesDifferentAfterBattleDialogue() throws IOException {
+        DialogueScript script = loadScript("../assets/Dialogue/scene1.txt");
+
+        DialogueRunner attacker = new DialogueRunner(script);
+        attacker.startAtChapter("SIGAW");
+        attacker.next();
+        assertEquals(DialogueScript.Type.BATTLE, attacker.current().type);
+        attacker.setFlag("austine_attack_path", true);
+        attacker.setFlag("austine_defend_path", false);
+        attacker.completeBattle();
+        assertEquals("angry", attacker.expression());
+        assertTrue(RichText.strip(attacker.current().text).startsWith("The axe skidded across the floor."));
+
+        DialogueRunner defender = new DialogueRunner(script);
+        defender.startAtChapter("SIGAW");
+        defender.next();
+        defender.setFlag("austine_attack_path", false);
+        defender.setFlag("austine_defend_path", true);
+        defender.completeBattle();
+        assertEquals("screaming", defender.expression());
+        assertTrue(RichText.strip(defender.current().text).startsWith("The axe skidded across the floor."));
+    }
+
+    @Test
+    public void lunaBattleBranchesToGoodAndBadEndings() throws IOException {
+        DialogueScript script = loadScript("../assets/Dialogue/scene2.txt");
+
+        DialogueRunner goodPath = runnerAtLunaEnding(script, true);
+        assertTrue(RichText.strip(goodPath.current().text).startsWith("The piano faltered."));
+
+        DialogueRunner badPath = runnerAtLunaEnding(script, false);
+        assertTrue(RichText.strip(badPath.current().text).startsWith("The last note broke"));
+    }
+
+    @Test
+    public void basilyoSceneHasMagicianIntroAndRevealAfterMarkCutsHimOff() throws IOException {
+        DialogueScript script = loadScript("../assets/Dialogue/scene3.txt");
+        assertEquals(DialogueScript.Type.CHAPTER, script.nodes.get(0).type);
+        assertEquals("BASILYO | The Magician", script.nodes.get(0).text);
+        assertEquals(DialogueScript.Type.EXPR, script.nodes.get(1).type);
+        assertEquals("shadow", script.nodes.get(1).text);
+
+        int greeting = -1;
+        int interruption = -1;
+        int reveal = -1;
+        int laughExpression = -1;
+        int laughLine = -1;
+        for (int i = 0; i < script.nodes.size(); i++) {
+            DialogueScript.Node node = script.nodes.get(i);
+            if (node.type == DialogueScript.Type.LINE && "BASILYO".equals(node.speaker)
+                && node.text.contains("I've been waiting for you")) greeting = i;
+            if (node.type == DialogueScript.Type.LINE && "MARK".equals(node.speaker)
+                && node.text.contains("I'm done listening to you")) interruption = i;
+            if (node.type == DialogueScript.Type.EXPR && "normal".equals(node.text)) reveal = i;
+            if (node.type == DialogueScript.Type.EXPR && "laughing".equals(node.text)) {
+                laughExpression = i;
+            }
+            if (node.type == DialogueScript.Type.LINE && "BASILYO".equals(node.speaker)
+                && node.text.contains("hahahahaha")) laughLine = i;
+        }
+        assertTrue(greeting >= 0);
+        assertTrue(interruption > greeting);
+        assertTrue(reveal > interruption);
+        assertTrue(laughExpression > reveal);
+        assertTrue(laughLine > laughExpression);
+    }
+
+    private static DialogueRunner runnerAtLunaEnding(DialogueScript script, boolean good) {
+        DialogueRunner runner = new DialogueRunner(script);
+        runner.startAtChapter("LUNA");
+        int guard = 0;
+        while (runner.current().type != DialogueScript.Type.BATTLE && guard++ < 1000) {
+            DialogueScript.Node current = runner.current();
+            if (current.type == DialogueScript.Type.LINE || current.type == DialogueScript.Type.CHAPTER) {
+                runner.next();
+            } else if (current.type == DialogueScript.Type.CHOICE) {
+                runner.choose(0);
+            } else {
+                fail("Unexpected dialogue node before Luna's battle: " + current.type);
+            }
+        }
+        assertEquals(DialogueScript.Type.BATTLE, runner.current().type);
+        runner.setFlag("luna_good_ending", good);
+        runner.completeBattle();
+        return runner;
+    }
+
+    private static DialogueScript loadScript(String path) throws IOException {
+        File file = new File(path);
+        assertTrue("Dialogue script is required: " + path, file.exists());
+        return DialogueScript.parse(
+            new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+    }
+
     private static boolean hasChoice(DialogueScript s) {
         for (DialogueScript.Node n : s.nodes) {
             if (n.type == DialogueScript.Type.CHOICE) return true;

@@ -1,0 +1,42 @@
+# KALAPASTANGAN - Basilyo: The Magician
+# Basilyo waits below the school stairs. The scene ends the current chapter.
+# Text effects: {shake}, {wave}, {red}, {gray}, {slow}, {wait=0.5}
+
+[start]
+!chapter BASILYO | The Magician
+!expr shadow
+: {gray}The stairs rose into darkness. At their foot, the still figure had not moved.{/gray}
+BASILYO: {slow}{red}I've been waiting for you... Mark.{/red}{/slow}
+MARK: {shake}Have you seen Maria? Tell me where she went.{/shake}
+BASILYO: {wave}No hello? No "who are you?" You came all this way with only one question.{/wave}
+MARK: Where is she?
+BASILYO: {gray}You ask like the answer belongs to whoever says her name loudest.{/gray}
+MARK: I don't care about your riddles. I need to find her.
+BASILYO: {slow}Need. Such a useful word. It makes every locked door sound like permission.{/slow}
+MARK: Stop talking around her. If you know where she is, tell me.
+BASILYO: {wave}And if I don't? Will you keep searching until someone gives you the answer you want?{/wave}
+MARK: I will keep looking until I find her.
+: {gray}The figure's head tipped a fraction. The darkness around him seemed to lean closer.{/gray}
+BASILYO: You still think this is about how far you can walk.
+MARK: I said tell me where Maria is.
+BASILYO: {slow}I heard you the first time. I was waiting to see if you would hear yourself.{/slow}
+MARK: I don't know what that means.
+BASILYO: You never do. Not until the room is empty and the voice is yours again.
+MARK: {shake}Enough. Shut up. I'm done listening to you.{/shake}
+!shake
+!flash
+!expr normal
+: {shake}The lights snapped white. When the darkness returned, the figure had a face.{/shake}
+MARK: {gray}...What?{/gray}
+!expr laughing
+BASILYO: {wave}Ha... hahahahaha!{/wave}
+: {gray}His laughter filled the stairwell. It came from the boy in front of you, and from somewhere much farther away.{/gray}
+MARK: What are you?
+BASILYO: {slow}You wanted me to stop hiding. There. Are you satisfied?{/slow}
+MARK: No. Where is Maria?
+BASILYO: {red}Still asking. Good. Keep going, Mark.{/red}
+MARK: I'm going to find her.
+BASILYO: {wave}I know. That's why I've been waiting.{/wave}
+: {gray}His grin widened. The stairwell lights went out one by one.{/gray}
+!flash
+!end

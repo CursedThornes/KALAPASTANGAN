@@ -23,9 +23,10 @@ public final class DebugPointMenuScreen extends ScreenAdapter {
         "Austine - Phase III",
         "Snowpath pixel map",
         "Luna - Dialogue",
-        "Luna - Battle"
+        "Luna - Battle",
+        "Basilyo - School map"
     };
-    private static final float ROW_HEIGHT = 42f;
+    private static final float ROW_HEIGHT = 34f;
     private static final float PANEL_WIDTH = 660f;
     private static final float HEADER_HEIGHT = 100f;
     private static final float FOOTER_HEIGHT = 44f;
@@ -65,6 +66,10 @@ public final class DebugPointMenuScreen extends ScreenAdapter {
                 }
                 if (keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) {
                     choose(selected);
+                    return true;
+                }
+                if (keycode == Input.Keys.B) {
+                    choose(10);
                     return true;
                 }
                 int point = keycode >= Input.Keys.NUM_1 && keycode <= Input.Keys.NUM_9
@@ -131,18 +136,19 @@ public final class DebugPointMenuScreen extends ScreenAdapter {
             }
             font.getData().setScale(1f);
             font.draw(game.batch, numberLabel(i) + "  " + POINTS[i],
-                panelX + 28f, rowY + 27f);
+                panelX + 28f, rowY + 22f);
         }
 
         font.setColor(0.62f, 0.71f, 0.85f, 1f);
         font.getData().setScale(0.88f);
-        font.draw(game.batch, "UP/DOWN + ENTER, number key, or click  |  ESC: menu",
+        font.draw(game.batch, "UP/DOWN + ENTER, 1-9/0, B, or click  |  ESC: menu",
             panelX + 20f, panelY + 20f);
         game.batch.setColor(Color.WHITE);
         game.batch.end();
     }
 
     private String numberLabel(int index) {
+        if (index == 10) return "B";
         return index == 9 ? "0" : Integer.toString(index + 1);
     }
 

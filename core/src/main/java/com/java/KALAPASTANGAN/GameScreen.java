@@ -51,9 +51,14 @@ public class GameScreen extends ScreenAdapter {
     private static final float WAKE_PANEL_Y = 0.035f;
     private static final float PHONE_RING_DELAY = 20f;
     private static final float PHONE_SIZE = 220f;
-    private static final String PHONE_ANSWERED_TEXT = "ANSWERED";
-    private static final String KITCHEN_PROMPT = "PRESS SPACE TO ENTER THE HALLWAY";
-    private static final String PHONE_PROMPT = "CLICK TO ANSWER";
+    private static final float PHONE_GLITCH_DURATION = 1.8f;
+    private static final String PHONE_RING_TEXT = "RING... RING...";
+    private static final String PHONE_ANSWER_PROMPT = "CLICK TO ANSWER";
+    private static final String MARIA_SAD_PATH = "Images/Characters/MARIA/Sprites/Maria_sad.png";
+    private static final String MARIA_TALKING_PATH =
+        "Images/Characters/MARIA/Sprites/Maria_talking.png";
+    private static final String MARIA_EXTRA_SAD_PATH =
+        "Images/Characters/MARIA/Sprites/Maria_extra_sad.png";
     private static final String PHONE_SPRITESHEET_PATH = "PhoneRinging/ringing-phone-strip.png";
     private static final String[] PLAYER_ANIMATIONS = {
         "back_idle", "back_walk", "front_idle", "front_walk",
@@ -90,6 +95,19 @@ public class GameScreen extends ScreenAdapter {
         "Shit, I'm gonna be late!",
         "I should grab something to eat..."
     };
+    private static final String[] PHONE_CALL_SPEAKERS = {
+        "MARK", "MARIA", "MARK", "MARIA", "MARK", "MARIA", "MARK", "MARIA"
+    };
+    private static final String[] PHONE_CALL_DIALOGUE = {
+        "Hello?",
+        "Mark? Please, you have to come to school!",
+        "Maria? What's going on? Are you hurt?",
+        "I-I don't know. Everyone's screaming!",
+        "Where are you? Can you get somewhere safe?",
+        "I'm in class. Someone's outside the door!",
+        "Stay away from the door. I'm coming!",
+        "Mark, please hurry—"
+    };
     private static final float DIALOGUE_CHARACTERS_PER_SECOND = 34f;
     private static final float[][] BEDROOM_OBSTACLES = {
         { 0f, 0f, 640f, 286f },
@@ -124,6 +142,9 @@ public class GameScreen extends ScreenAdapter {
     private final Viewport viewport = new FitViewport(Main.WORLD_WIDTH, Main.WORLD_HEIGHT, camera);
     private final Texture[] bedroomFrames = new Texture[ROOM_FRAME_COUNT];
     private final Texture[] kitchenFrames = new Texture[ROOM_FRAME_COUNT];
+    private final Texture mariaSad;
+    private final Texture mariaTalking;
+    private final Texture mariaExtraSad;
     private final Texture phoneRingingTexture;
     private final Animation<TextureRegion> phoneRingingAnimation;
     private final BitmapFont promptFont = new BitmapFont();
@@ -152,6 +173,7 @@ public class GameScreen extends ScreenAdapter {
     private float kitchenTime;
     private float phoneRingTime;
     private float dialogueElapsed;
+    private float phoneGlitchElapsed;
     private float transitionTime;
     private float roomX;
     private float roomY;
@@ -170,8 +192,11 @@ public class GameScreen extends ScreenAdapter {
     private boolean battleResourcesTransferred;
     private boolean moving;
     private boolean phoneAnswered;
+    private boolean phoneCallActive;
+    private boolean phoneCallGlitching;
     private boolean roomMusicPausedForLifecycle;
     private int wakeDialogueIndex = -1;
+    private int phoneCallIndex;
 
     public GameScreen(Main game, int saveSlot, float playSeconds, boolean startInKitchen) {
         this(game, saveSlot, playSeconds, startInKitchen, false);
@@ -186,10 +211,12 @@ public class GameScreen extends ScreenAdapter {
         dialogueFont = loadTypewriterFont();
         dialogueNameFont = loadDialogueNameFont();
         promptFont.getData().setScale(1.6f);
-        promptLayout.setText(promptFont, KITCHEN_PROMPT);
         loadRoomFrames("bedroom", bedroomFrames);
         loadRoomFrames("kitchen", kitchenFrames);
         loadPlayerAnimations();
+        mariaSad = loadMariaSprite(MARIA_SAD_PATH);
+        mariaTalking = loadMariaSprite(MARIA_TALKING_PATH);
+        mariaExtraSad = loadMariaSprite(MARIA_EXTRA_SAD_PATH);
         Texture phoneTexture = TextureStream.take(PHONE_SPRITESHEET_PATH);
         phoneRingingTexture = phoneTexture != null
             ? phoneTexture : new Texture(Gdx.files.internal(PHONE_SPRITESHEET_PATH));
@@ -275,6 +302,12 @@ public class GameScreen extends ScreenAdapter {
             texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             frames[i] = texture;
         }
+    }
+
+    private Texture loadMariaSprite(String path) {
+        Texture texture = new Texture(Gdx.files.internal(path));
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return texture;
     }
 
     private void loadPlayerAnimations() {
@@ -366,12 +399,8 @@ public class GameScreen extends ScreenAdapter {
         game.batch.draw(playerFrame, playerX - playerWidth / 2f,
             playerY - spriteBottomMargin, playerWidth, playerHeight);
 
-        if (inKitchen) {
-            promptFont.setColor(Color.WHITE);
-            promptFont.draw(game.batch, KITCHEN_PROMPT,
-                (Main.WORLD_WIDTH - promptLayout.width) / 2f, 46f);
-            drawKitchenPhone();
-        }
+        if (inKitchen) drawKitchenPhone();
+        if (phoneCallActive) drawPhoneCallDialogue();
         if (isWakeDialogueVisible()) drawWakeDialogue();
 
         if (transitioning) {
@@ -424,7 +453,7 @@ public class GameScreen extends ScreenAdapter {
 
         updateWakeDialogue(delta);
 
-        if (inKitchen) {
+        if (inKitchen && !phoneCallActive) {
             kitchenTime += delta;
             if (kitchenTime >= PHONE_RING_DELAY && !phoneAnswered) {
                 phoneRingTime += delta;
@@ -432,13 +461,8 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        if (inKitchen && !battleTransitionStarted
-            && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            HallwayScreen hallway = new HallwayScreen(game, saveSlot, playSeconds, battleScreen);
-            battleScreen = null;
-            battleResourcesTransferred = true;
-            battleTransitionStarted = true;
-            game.transitionToImmediately(hallway);
+        if (phoneCallActive) {
+            updatePhoneCall(delta);
             return;
         }
 
@@ -513,6 +537,77 @@ public class GameScreen extends ScreenAdapter {
         game.batch.setColor(Color.WHITE);
     }
 
+    private void drawPhoneCallDialogue() {
+        float panelWidth = Math.min(Main.WORLD_WIDTH * WAKE_PANEL_WIDTH, 1160f);
+        float panelHeight = Main.WORLD_HEIGHT * WAKE_PANEL_HEIGHT;
+        float panelX = (Main.WORLD_WIDTH - panelWidth) / 2f;
+        float panelY = Main.WORLD_HEIGHT * WAKE_PANEL_Y;
+        float portraitHeight = Math.min(520f, Main.WORLD_HEIGHT * 0.76f);
+        float portraitWidth = portraitHeight * mariaSad.getWidth() / mariaSad.getHeight();
+        float portraitX = panelX + 28f;
+        float portraitY = panelY + panelHeight - 22f;
+
+        String speaker = phoneCallGlitching ? "MARK" : PHONE_CALL_SPEAKERS[phoneCallIndex];
+        Texture portrait = phoneCallGlitching ? mariaExtraSad
+            : "MARIA".equals(speaker) ? mariaTalking : mariaSad;
+        drawMariaPortrait(portrait, portraitX, portraitY, portraitWidth, portraitHeight);
+        drawWakeDialogueFrame(panelX, panelY, panelWidth, panelHeight);
+
+        float textX = panelX + 300f;
+        float tagY = panelY + panelHeight - 18f;
+        drawDialogueNameTag(speaker, textX, tagY);
+
+        String message = phoneCallGlitching ? "Maria?!" : PHONE_CALL_DIALOGUE[phoneCallIndex];
+        int visibleCharacters = Math.min(message.length(),
+            (int) (dialogueElapsed * DIALOGUE_CHARACTERS_PER_SECOND));
+        dialogueFont.setColor(0.96f, 0.94f, 0.88f, 1f);
+        dialogueFont.draw(game.batch, message, textX + 4f, panelY + panelHeight - 58f,
+            0, visibleCharacters, 0f, Align.left, false);
+
+        if (phoneCallGlitching && phoneGlitchElapsed > 0.45f) {
+            dialogueNameFont.setColor(0.85f, 0.16f, 0.2f,
+                MathUtils.clamp((phoneGlitchElapsed - 0.45f) * 2f, 0f, 0.85f));
+            dialogueNameFont.draw(game.batch, "CALL LOST", textX + 4f, panelY + 30f);
+        } else if (!phoneCallGlitching && visibleCharacters >= message.length()) {
+            float bob = (float) Math.sin(playSeconds * 5f) * 3f;
+            drawWakeDialogueArrow(panelX + panelWidth - 40f, panelY + 24f + bob);
+        }
+        dialogueFont.setColor(Color.WHITE);
+        dialogueNameFont.setColor(Color.WHITE);
+        game.batch.setColor(Color.WHITE);
+    }
+
+    private void drawMariaPortrait(Texture portrait, float x, float y, float width, float height) {
+        if (!phoneCallGlitching) {
+            game.batch.draw(portrait, x, y, width, height);
+            return;
+        }
+
+        float fade = MathUtils.clamp(1f - phoneGlitchElapsed / PHONE_GLITCH_DURATION, 0.15f, 1f);
+        float jitter = 8f + 12f * Math.abs((float) Math.sin(phoneGlitchElapsed * 41f));
+        game.batch.setColor(1f, 0.12f, 0.2f, 0.35f * fade);
+        game.batch.draw(portrait, x - jitter, y, width, height);
+        game.batch.setColor(0.15f, 0.82f, 1f, 0.4f * fade);
+        game.batch.draw(portrait, x + jitter, y, width, height);
+        game.batch.setColor(1f, 1f, 1f, fade);
+        game.batch.draw(portrait, x, y, width, height);
+
+        int bands = 20;
+        int sourceBandHeight = portrait.getHeight() / bands;
+        for (int band = 0; band < bands; band++) {
+            if ((band + (int) (phoneGlitchElapsed * 24f)) % 7 == 0) continue;
+            int sourceY = band * sourceBandHeight;
+            int sourceHeight = band == bands - 1
+                ? portrait.getHeight() - sourceY : sourceBandHeight;
+            float offset = (float) Math.sin(phoneGlitchElapsed * 53f + band * 2.7f) * jitter;
+            float destinationY = y + height * sourceY / portrait.getHeight();
+            float destinationHeight = height * sourceHeight / portrait.getHeight();
+            game.batch.draw(portrait, x + offset, destinationY, width, destinationHeight,
+                0, sourceY, portrait.getWidth(), sourceHeight, false, false);
+        }
+        game.batch.setColor(Color.WHITE);
+    }
+
     private void drawWakeDialogueFrame(float x, float y, float width, float height) {
         game.batch.setColor(Color.BLACK);
         game.batch.draw(transitionPixel, x, y, width, height);
@@ -532,7 +627,10 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void drawWakeNameTag(float x, float y) {
-        String speaker = "MARK";
+        drawDialogueNameTag("MARK", x, y);
+    }
+
+    private void drawDialogueNameTag(String speaker, float x, float y) {
         dialogueLayout.setText(dialogueNameFont, speaker);
         float width = Math.max(90f, dialogueLayout.width + 44f);
         float height = 36f;
@@ -580,13 +678,17 @@ public class GameScreen extends ScreenAdapter {
         if (phoneAnswered) frame = phoneRingingAnimation.getKeyFrame(0f);
         game.batch.draw(frame, phoneX, phoneY, PHONE_SIZE, PHONE_SIZE);
 
-        String label = ringing ? PHONE_PROMPT : PHONE_ANSWERED_TEXT;
-        promptFont.getData().setScale(0.8f);
-        promptLayout.setText(promptFont, label);
-        promptFont.draw(game.batch, label,
-            phoneX + (PHONE_SIZE - promptLayout.width) / 2f, phoneY + PHONE_SIZE + 12f);
+        if (ringing) {
+            promptFont.getData().setScale(0.8f);
+            promptLayout.setText(promptFont, PHONE_RING_TEXT);
+            promptFont.draw(game.batch, PHONE_RING_TEXT,
+                phoneX + (PHONE_SIZE - promptLayout.width) / 2f, phoneY + PHONE_SIZE + 30f);
+            promptFont.getData().setScale(0.55f);
+            promptLayout.setText(promptFont, PHONE_ANSWER_PROMPT);
+            promptFont.draw(game.batch, PHONE_ANSWER_PROMPT,
+                phoneX + (PHONE_SIZE - promptLayout.width) / 2f, phoneY + PHONE_SIZE + 12f);
+        }
         promptFont.getData().setScale(1.6f);
-        promptLayout.setText(promptFont, KITCHEN_PROMPT);
     }
 
     private boolean tryAnswerPhone() {
@@ -601,7 +703,51 @@ public class GameScreen extends ScreenAdapter {
         if (!phoneBounds.contains(phoneClickPosition)) return false;
 
         phoneAnswered = true;
+        phoneCallActive = true;
+        phoneCallIndex = 0;
+        dialogueElapsed = 0f;
+        moving = false;
         return true;
+    }
+
+    private void updatePhoneCall(float delta) {
+        if (phoneCallGlitching) {
+            phoneGlitchElapsed += delta;
+            if (phoneGlitchElapsed >= PHONE_GLITCH_DURATION) transitionToHallway();
+            return;
+        }
+
+        String message = PHONE_CALL_DIALOGUE[phoneCallIndex];
+        if (isDialogueAdvancePressed()) {
+            int visibleCharacters = Math.min(message.length(),
+                (int) (dialogueElapsed * DIALOGUE_CHARACTERS_PER_SECOND));
+            if (visibleCharacters < message.length()) {
+                dialogueElapsed = message.length() / DIALOGUE_CHARACTERS_PER_SECOND;
+            } else {
+                phoneCallIndex++;
+                dialogueElapsed = 0f;
+                if (phoneCallIndex >= PHONE_CALL_DIALOGUE.length) {
+                    phoneCallGlitching = true;
+                    phoneGlitchElapsed = 0f;
+                }
+            }
+        }
+        if (!phoneCallGlitching) dialogueElapsed += delta;
+    }
+
+    private boolean isDialogueAdvancePressed() {
+        return Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
+            || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+            || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+    }
+
+    private void transitionToHallway() {
+        if (battleTransitionStarted) return;
+        HallwayScreen hallway = new HallwayScreen(game, saveSlot, playSeconds, battleScreen);
+        battleScreen = null;
+        battleResourcesTransferred = true;
+        battleTransitionStarted = true;
+        game.transitionToImmediately(hallway);
     }
 
     private void handleInput(float delta) {
@@ -766,6 +912,9 @@ public class GameScreen extends ScreenAdapter {
     public void dispose() {
         for (Texture frame : bedroomFrames) frame.dispose();
         for (Texture frame : kitchenFrames) frame.dispose();
+        mariaSad.dispose();
+        mariaTalking.dispose();
+        mariaExtraSad.dispose();
         phoneRingingTexture.dispose();
         for (Texture texture : playerTextures) texture.dispose();
         if (battleScreen != null) battleScreen.dispose();

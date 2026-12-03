@@ -56,13 +56,13 @@ public class CardReading implements Disposable {
     };
 
     private static final String[] ROW_LABELS = {
-        "MUSIC", "SFX", "TEXT SPEED", "FULLSCREEN", "BATTLE CONTROL"
+        "MUSIC", "SFX", "VOICE", "TEXT SPEED", "FULLSCREEN", "BATTLE CONTROL"
     };
-    // 0-2 slider, 3-4 toggle
+    // 0-3 slider, 4-5 toggle
     private static final int ROWS = ROW_LABELS.length;
     private static final String[][] CREDIT_LINES = {
         { "CODING", "Andrei" },
-        { "ART", "Bezalel (@x3lviraa on TikTok)" },
+        { "ART", "Bezalel and X3LVIRAA (@x3lviraa on TikTok)" },
         { "STORY & DOCUMENTATION", "Irish" },
         { "INSPIRED BY", "Heavily inspired by UNDERTALE and Z.A.T.O.: I Love the World and Everything in It." },
         { "AUSTINE'S MUSIC", "Music assets are from the FORSAKEN original soundtrack." },
@@ -217,8 +217,9 @@ public class CardReading implements Disposable {
     private void adjust(int row, int dir) {
         if (row == 0) GameSettings.music = MathUtils.clamp(GameSettings.music + dir * 0.05f, 0f, 1f);
         else if (row == 1) GameSettings.sfx = MathUtils.clamp(GameSettings.sfx + dir * 0.05f, 0f, 1f);
-        else if (row == 2) GameSettings.textSpeed = MathUtils.clamp(GameSettings.textSpeed + dir * 0.1f, 0.5f, 2f);
-        else if (row == 3) toggleFullscreen();
+        else if (row == 2) GameSettings.voice = MathUtils.clamp(GameSettings.voice + dir * 0.05f, 0f, 1f);
+        else if (row == 3) GameSettings.textSpeed = MathUtils.clamp(GameSettings.textSpeed + dir * 0.1f, 0.5f, 2f);
+        else if (row == 4) toggleFullscreen();
         else GameSettings.battleMouse = !GameSettings.battleMouse;   // WASD o cursor sa laban
         GameSettings.save();
     }
@@ -227,7 +228,8 @@ public class CardReading implements Disposable {
         float n = MathUtils.clamp((x - sliderX) / sliderW, 0f, 1f);
         if (row == 0) GameSettings.music = n;
         else if (row == 1) GameSettings.sfx = n;
-        else if (row == 2) GameSettings.textSpeed = 0.5f + n * 1.5f;
+        else if (row == 2) GameSettings.voice = n;
+        else if (row == 3) GameSettings.textSpeed = 0.5f + n * 1.5f;
     }
 
     public void key(int k) {
@@ -247,7 +249,7 @@ public class CardReading implements Disposable {
             else if (k == Input.Keys.DOWN || k == Input.Keys.S) selRow = (selRow + 1) % ROWS;
             else if (k == Input.Keys.LEFT || k == Input.Keys.A) adjust(selRow, -1);
             else if (k == Input.Keys.RIGHT || k == Input.Keys.D) adjust(selRow, 1);
-            else if ((k == Input.Keys.ENTER || k == Input.Keys.SPACE) && selRow >= 3) adjust(selRow, 1);
+            else if ((k == Input.Keys.ENTER || k == Input.Keys.SPACE) && selRow >= 4) adjust(selRow, 1);
         } else if (mode == READING) {
             if (k == Input.Keys.LEFT || k == Input.Keys.A) shift(-1);
             else if (k == Input.Keys.RIGHT || k == Input.Keys.D) shift(1);
@@ -273,10 +275,10 @@ public class CardReading implements Disposable {
                 float cy = rowCenter(i);
                 if (contains(x, y, panelX + 14f, cy - 24f, panelW - 28f, 48f)) {
                     selRow = i;
-                    if (i < 3 && x >= sliderX - 14f && x <= sliderX + sliderW + 14f) {
+                    if (i < 4 && x >= sliderX - 14f && x <= sliderX + sliderW + 14f) {
                         dragRow = i;
                         setSlider(i, x);
-                    } else if (i >= 3) {
+                    } else if (i >= 4) {
                         adjust(i, 1);
                     }
                     return;
@@ -297,9 +299,9 @@ public class CardReading implements Disposable {
         }
     }
 
-    // lima na ang row, kaya maluwag pa rin ang pagitan kahit maliit ang window
+    // Six rows still fit with clear spacing in a smaller settings panel.
     private float rowGap() {
-        return MathUtils.clamp((panelH - 190f) / 4f, 34f, 58f);
+        return MathUtils.clamp((panelH - 190f) / 5f, 34f, 58f);
     }
 
     private float rowCenter(int i) {
@@ -442,22 +444,23 @@ public class CardReading implements Disposable {
             bodyFont.setColor(0.9f, 0.88f, 0.82f, ra);
             bodyFont.draw(batch, ROW_LABELS[i], textX + 10f, cy + bodyFont.getCapHeight() / 2f);
 
-            if (i >= 3) {
+            if (i >= 4) {
                 // toggle rows: fullscreen at control scheme
-                String toggle = i == 3
+                String toggle = i == 4
                     ? (Gdx.graphics.isFullscreen() ? "ON" : "OFF")
                     : (GameSettings.battleMouse ? "CURSOR" : "WASD");
                 bodyFont.draw(batch, toggle, sliderX, cy + bodyFont.getCapHeight() / 2f);
                 continue;
             }
             float n = i == 0 ? GameSettings.music
-                : i == 1 ? GameSettings.sfx : (GameSettings.textSpeed - 0.5f) / 1.5f;
+                : i == 1 ? GameSettings.sfx
+                : i == 2 ? GameSettings.voice : (GameSettings.textSpeed - 0.5f) / 1.5f;
             batch.setColor(0.25f, 0.25f, 0.27f, ra);
             batch.draw(pixel, sliderX, cy - 2f, sliderW, 4f);
             batch.setColor(0.95f, 0.93f, 0.88f, ra);
             batch.draw(pixel, sliderX, cy - 2f, sliderW * n, 4f);
             batch.draw(pixel, sliderX + sliderW * n - 4f, cy - 10f, 8f, 20f);
-            String value = i == 2 ? (Math.round(GameSettings.textSpeed * 10f) / 10f) + "x"
+            String value = i == 3 ? (Math.round(GameSettings.textSpeed * 10f) / 10f) + "x"
                 : Math.round(n * 100f) + "%";
             bodyFont.draw(batch, value, sliderX + sliderW + 18f, cy + bodyFont.getCapHeight() / 2f);
         }

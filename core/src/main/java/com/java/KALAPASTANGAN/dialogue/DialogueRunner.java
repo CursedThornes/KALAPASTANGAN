@@ -67,6 +67,11 @@ public class DialogueRunner {
 
     public void setFlag(String flag) { flags.add(flag); }
 
+    public void setFlag(String flag, boolean value) {
+        if (value) flags.add(flag);
+        else flags.remove(flag);
+    }
+
     public int trust(String who) {
         return getStat(trust, who, DEFAULT_TRUST);
     }

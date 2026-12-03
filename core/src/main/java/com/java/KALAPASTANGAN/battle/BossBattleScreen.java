@@ -7,8 +7,10 @@ import com.java.KALAPASTANGAN.ui.MenuTextures;
 import com.java.KALAPASTANGAN.GameSettings;
 import com.java.KALAPASTANGAN.GameSaveSlots;
 import com.java.KALAPASTANGAN.Main;
+import com.java.KALAPASTANGAN.SchoolMapScreen;
 import com.java.KALAPASTANGAN.SnowpathScreen;
 import com.java.KALAPASTANGAN.TextureStream;
+import com.java.KALAPASTANGAN.ui.ToBeContinuedScreen;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -111,6 +113,7 @@ public class BossBattleScreen extends ScreenAdapter {
     private static final String PRESENTATION_IDLE_ONE = "presentation_idle1";
     private static final String PRESENTATION_IDLE_TWO = "presentation_idle2";
     private static final String PRESENTATION_TALKING = "presentation_talking";
+    private static final String PRESENTATION_LAUGHING = "presentation_laughing";
     // silweta pa lang: hindi pa nakikita ang mukha hanggang banggitin siya ng eksena
     private static final String PRESENTATION_SHADOW = "shadow";
     private static final DialoguePresentation LUNA_PRESENTATION = new DialoguePresentation(
@@ -124,6 +127,18 @@ public class BossBattleScreen extends ScreenAdapter {
         null,
         "LUNA",
         "luna");
+    private static final DialoguePresentation BASILYO_PRESENTATION = new DialoguePresentation(
+        "Dialogue/scene3.txt",
+        "Images/Backgrounds/Gameplay/BasilyoBG.png",
+        "Images/Characters/BASILYO/Sprites/smirking_basilyo.png",
+        "Images/Characters/BASILYO/Sprites/smirking_basilyo.png",
+        "Images/Characters/BASILYO/Sprites/talking_basilyo.png",
+        null,
+        null,
+        null,
+        "BASILYO",
+        null,
+        "Images/Characters/BASILYO/Sprites/laughing_basilyo.png");
     private static final String[] PRELOAD_PATHS = buildPreloadPaths();
 
     private static final class DialoguePresentation {
@@ -137,11 +152,20 @@ public class BossBattleScreen extends ScreenAdapter {
         private final String rightHandPath;
         private final String speakerName;
         private final String statSubject;
+        private final String laughingPath;
 
         private DialoguePresentation(String scriptPath, String backgroundPath, String idleOnePath,
                                      String idleTwoPath, String talkingPath, String propPath,
                                      String leftHandPath, String rightHandPath, String speakerName,
                                      String statSubject) {
+            this(scriptPath, backgroundPath, idleOnePath, idleTwoPath, talkingPath, propPath,
+                leftHandPath, rightHandPath, speakerName, statSubject, null);
+        }
+
+        private DialoguePresentation(String scriptPath, String backgroundPath, String idleOnePath,
+                                     String idleTwoPath, String talkingPath, String propPath,
+                                     String leftHandPath, String rightHandPath, String speakerName,
+                                     String statSubject, String laughingPath) {
             this.scriptPath = scriptPath;
             this.backgroundPath = backgroundPath;
             this.idleOnePath = idleOnePath;
@@ -152,7 +176,12 @@ public class BossBattleScreen extends ScreenAdapter {
             this.rightHandPath = rightHandPath;
             this.speakerName = speakerName;
             this.statSubject = statSubject;
+            this.laughingPath = laughingPath;
         }
+    }
+
+    private enum LeaveTarget {
+        MENU, SCHOOL_MAP, CONTINUATION
     }
 
     // isang 1:52 pass: 4 menu sa pagitan ng 5 sequence
@@ -260,6 +289,7 @@ public class BossBattleScreen extends ScreenAdapter {
     private int hoveredChoice = -1;
     private boolean choiceKeyboardFocused;
     private boolean auto, skipMode, leaving, transitioned, confirmQuit, logOpen;
+    private LeaveTarget leaveTarget = LeaveTarget.MENU;
     private int logScroll;
     private final List<String> logSpeaker = new ArrayList<String>();
     private final List<String> logText = new ArrayList<String>();
@@ -267,6 +297,7 @@ public class BossBattleScreen extends ScreenAdapter {
     // chapter card
     private float chapterT;
     private String chapterCard = "FOOL", chapterTitle = "";
+    private String chapterArt = "DEATH";
 
     // battle state
     private int battlePhase;
@@ -276,6 +307,8 @@ public class BossBattleScreen extends ScreenAdapter {
     private float arenaViewCx, arenaViewCy, arenaPivotX, arenaPivotY, arenaRot, arenaScale = 1f;
     private boolean arenaPointerReady;
     private int menuSel, enemyHp = ENEMY_MAX, trust, round, deaths;
+    private int austineAttackChoices, austineDefendChoices;
+    private int lunaAttackChoices, lunaDefendChoices, lunaReasonChoices;
     private boolean defending, battleMusicStarted, openingPending, openingRoundActive;
     private boolean phaseTwo, phaseThree, phaseFour, phaseThreeOpened, phaseTwoOpened,
         phaseEnding, lunaBattleStarted, lunaBattleComplete, snowpathStarted;
@@ -301,7 +334,7 @@ public class BossBattleScreen extends ScreenAdapter {
     private float bLayoutW = -1f, bTextT;
     private int nextSeq, curSeq;                    // next sequence to start / sequence last started
     private float pickSeconds = 4f, seqTitleT;
-    private float lunaChoiceStartSong, lunaChoiceDeadlineSong, lunaChoiceDuration;
+    private float lunaChoiceDeadlineSong, lunaChoiceDuration;
     private boolean lunaChoiceUsesSongTime, lunaActionChosen;
     private String seqTitle = "";
     private volatile boolean battleMusicEnded;
@@ -452,6 +485,8 @@ public class BossBattleScreen extends ScreenAdapter {
         // Kapitulo 2: si Luna sa may pintuan. Dialogue lang muna, wala pang laban.
         if (LUNA_PRESENTATION.speakerName.equalsIgnoreCase(chapter)) {
             startDialoguePresentation(LUNA_PRESENTATION);
+        } else if (BASILYO_PRESENTATION.speakerName.equalsIgnoreCase(chapter)) {
+            startDialoguePresentation(BASILYO_PRESENTATION);
         } else {
             runner = new DialogueRunner(DialogueScript.load(Gdx.files.internal(SCRIPT_FILE)));
             if (chapter != null) runner.startAtChapter(chapter);
@@ -496,6 +531,12 @@ public class BossBattleScreen extends ScreenAdapter {
         paths.add(LUNA_PRESENTATION.idleOnePath);
         paths.add(LUNA_PRESENTATION.idleTwoPath);
         paths.add(LUNA_PRESENTATION.talkingPath);
+        paths.add(BASILYO_PRESENTATION.backgroundPath);
+        paths.add(BASILYO_PRESENTATION.idleOnePath);
+        paths.add(BASILYO_PRESENTATION.talkingPath);
+        if (BASILYO_PRESENTATION.laughingPath != null) {
+            paths.add(BASILYO_PRESENTATION.laughingPath);
+        }
         return paths.toArray(new String[0]);
     }
 
@@ -737,8 +778,28 @@ public class BossBattleScreen extends ScreenAdapter {
     }
 
     private void leave() {
+        beginLeave(LeaveTarget.MENU);
+    }
+
+    private void leaveToSchoolMap() {
+        chapterCard = "SCHOOL";
+        chapterTitle = "The Abandoned School";
+        saveProgress();
+        beginLeave(LeaveTarget.SCHOOL_MAP);
+    }
+
+    private void leaveToContinuation() {
+        chapterCard = "CREDITS";
+        chapterTitle = "To Be Continued";
+        saveProgress();
+        beginLeave(LeaveTarget.CONTINUATION);
+    }
+
+    private void beginLeave(LeaveTarget target) {
+        if (leaving) return;
         leaving = true;
         confirmQuit = false;
+        leaveTarget = target;
     }
 
     private void leaveToLunaPhaseOne() {
@@ -807,11 +868,15 @@ public class BossBattleScreen extends ScreenAdapter {
         if (!sprites.containsKey(PRESENTATION_IDLE_ONE)) {
             sprites.put(PRESENTATION_IDLE_ONE, loadTexture(presentation.idleOnePath));
         }
-        if (!sprites.containsKey(PRESENTATION_IDLE_TWO)) {
+        if (!presentation.idleOnePath.equals(presentation.idleTwoPath)
+            && !sprites.containsKey(PRESENTATION_IDLE_TWO)) {
             sprites.put(PRESENTATION_IDLE_TWO, loadTexture(presentation.idleTwoPath));
         }
         if (!sprites.containsKey(PRESENTATION_TALKING)) {
             sprites.put(PRESENTATION_TALKING, loadTexture(presentation.talkingPath));
+        }
+        if (presentation.laughingPath != null && !sprites.containsKey(PRESENTATION_LAUGHING)) {
+            sprites.put(PRESENTATION_LAUGHING, loadTexture(presentation.laughingPath));
         }
     }
 
@@ -1065,6 +1130,8 @@ public class BossBattleScreen extends ScreenAdapter {
             chapterT = 0f;
             String[] parts = cur.text.split("\\|", 2);
             chapterCard = parts[0].trim().toUpperCase(Locale.ROOT);
+            chapterArt = dialoguePresentation == null ? "DEATH"
+                : dialoguePresentation == LUNA_PRESENTATION ? "HIGHPRIEST" : "MAGICIAN";
             chapterTitle = parts.length > 1 ? parts[1].trim() : "";
             saveProgress();
         }
@@ -1102,6 +1169,10 @@ public class BossBattleScreen extends ScreenAdapter {
         if (LUNA_PATTERN.equals(pattern)) {
             startPhaseFour(true);
             return;
+        }
+        if ("default".equals(pattern)) {
+            austineAttackChoices = 0;
+            austineDefendChoices = 0;
         }
         battlePattern = pattern;
         phaseTwo = PHASE_TWO_PATTERN.equals(pattern);
@@ -1271,14 +1342,11 @@ public class BossBattleScreen extends ScreenAdapter {
         lunaActionChosen = false;
         lunaChoiceUsesSongTime = !phaseEnding && nextSeq < arena.sequenceCount()
             && songPosition() >= 0f;
+        lunaChoiceDuration = computePickSeconds();
         if (lunaChoiceUsesSongTime) {
-            lunaChoiceStartSong = songPosition();
-            lunaChoiceDeadlineSong = arena.sequenceStartTime(nextSeq) - BOX_SHRINK_TIME;
-            lunaChoiceDuration = Math.max(0.05f, lunaChoiceDeadlineSong - lunaChoiceStartSong);
+            lunaChoiceDeadlineSong = songPosition() + lunaChoiceDuration;
         } else {
-            lunaChoiceStartSong = 0f;
             lunaChoiceDeadlineSong = 0f;
-            lunaChoiceDuration = 2.8f;
         }
         arena.heal(MENU_HEAL);
         setBattleText(phaseEnding
@@ -1306,15 +1374,18 @@ public class BossBattleScreen extends ScreenAdapter {
         menuSel = action;
         lunaActionChosen = true;
         if (action == 0) {
+            lunaAttackChoices++;
             defending = false;
-            setBattleText("* You meet the next note with force.");
+            setBattleText("* You strike through the silence. Luna's next note turns sharp.");
         } else if (action == 1) {
+            lunaDefendChoices++;
             defending = true;
-            setBattleText("* You brace yourself for the next note.");
+            setBattleText("* You hold your ground. Luna waits to see if you'll strike.");
         } else {
+            lunaReasonChoices++;
             defending = true;
             arena.heal(MENU_HEAL);
-            setBattleText("* You reach for Luna between notes. Her next phrase softens. (+5 HP)");
+            setBattleText("* You call Luna's name instead of swinging. Her next phrase softens. (+5 HP)");
         }
     }
 
@@ -1348,6 +1419,10 @@ public class BossBattleScreen extends ScreenAdapter {
         if (i < 0 || i >= optionCount || !isBattleOptionEnabled(i)) return;
         menuSel = i;
         if (phaseThree && !phaseEnding) { breakOption(i); return; }
+        if (!phaseFour) {
+            if (i == 0) austineAttackChoices++;
+            else if (i == 1) austineDefendChoices++;
+        }
         String result;
         if (i == 0) {
             int dmg = MathUtils.random(24, 32);
@@ -1495,7 +1570,14 @@ public class BossBattleScreen extends ScreenAdapter {
     private void finishBattle() {
         DialogueScript.Node cur = runner.current();
         if (outcome != null) runner.setFlag(outcome);
-        if (phaseFour) lunaBattleComplete = true;
+        if (phaseFour) {
+            lunaBattleComplete = true;
+            runner.setFlag("luna_good_ending",
+                lunaDefendChoices + lunaReasonChoices > lunaAttackChoices);
+        } else if (austineAttackChoices + austineDefendChoices > 0) {
+            runner.setFlag("austine_attack_path", austineAttackChoices > austineDefendChoices);
+            runner.setFlag("austine_defend_path", austineDefendChoices >= austineAttackChoices);
+        }
         battlePhase = B_NONE;
         battleMix = 0f;
         battleUi = 0f;
@@ -1721,6 +1803,9 @@ public class BossBattleScreen extends ScreenAdapter {
             phaseFourMusic.setPosition(0f);
         }
         enemyHp = ENEMY_MAX_4;
+        lunaAttackChoices = 0;
+        lunaDefendChoices = 0;
+        lunaReasonChoices = 0;
         trust = 0;
         round = 0;
         nextSeq = 0;
@@ -2281,11 +2366,15 @@ public class BossBattleScreen extends ScreenAdapter {
             skipMode = false;
             auto = false;
         }
-        // Isang laban lang sa script: phase 1 -> phase 2 -> phase 3, tapos Luna.
+        // Austine leads to Luna, then the school map hands off to Basilyo.
         if (runner.isFinished() && !leaving) {
             if (dialoguePresentation != null) {
-                if (!lunaBattleStarted) startPhaseFour(true);
-                else if (lunaBattleComplete) leave();
+                if (dialoguePresentation == LUNA_PRESENTATION) {
+                    if (!lunaBattleStarted) startPhaseFour(true);
+                    else if (lunaBattleComplete) leaveToSchoolMap();
+                } else if (dialoguePresentation == BASILYO_PRESENTATION) {
+                    leaveToContinuation();
+                }
             } else if (!phaseTwo && !phaseThree && !phaseFour) {
                 deaths = 0;
                 startPhaseTwo(true);
@@ -2346,7 +2435,7 @@ public class BossBattleScreen extends ScreenAdapter {
             }
             if (playBlip && dialogueBlip != null && revealed - before <= 3 && gd > 0f) {
                 float pitch = dialogueBlipPitch() * (0.96f + MathUtils.random() * 0.08f);
-                dialogueBlip.play(0.25f * GameSettings.sfxVolume(), pitch, 0f);
+                dialogueBlip.play(0.25f * GameSettings.voiceVolume(), pitch, 0f);
             }
         }
 
@@ -2432,9 +2521,14 @@ public class BossBattleScreen extends ScreenAdapter {
             fadeOut = Math.min(1f, fadeOut + delta / 0.2f);
             if (fadeOut >= 1f && !transitioned) {
                 transitioned = true;
-                // fadeOut ay 1 na dito, itim na ang screen bago lumipat
-                // Luna's battle screen was removed, so both handoffs return to the menu.
-                game.transitionFromBlack(new MenuScreen(game));
+                if (leaveTarget == LeaveTarget.SCHOOL_MAP) {
+                    game.transitionFromBlack(
+                        new SchoolMapScreen(game, saveSlot, savedPlaySeconds));
+                } else if (leaveTarget == LeaveTarget.CONTINUATION) {
+                    game.transitionFromBlack(new ToBeContinuedScreen(game));
+                } else {
+                    game.transitionFromBlack(new MenuScreen(game));
+                }
             }
         }
 
@@ -2534,7 +2628,7 @@ public class BossBattleScreen extends ScreenAdapter {
             (float) Math.sin(time * 0.11f) * 0.0035f, (float) Math.cos(time * 0.09f) * 0.0025f);
         drawFrame(batch, sceneX, sceneY, sceneW, sceneH, 1.5f, 0.82f);
         drawCharacter(batch, charAlpha);
-        if (phaseFour) drawLunaBattleSprite(batch, charAlpha);
+        if (phaseFour && !lunaBattleComplete) drawLunaBattleSprite(batch, charAlpha);
         batch.setTransformMatrix(identityTransform);
         float mindFear = dialogueMind() / (float) DialogueRunner.STAT_MAX;
         if (mindFear > 0.35f && !chapter) {
@@ -2955,7 +3049,11 @@ public class BossBattleScreen extends ScreenAdapter {
             }
         }
         nameFont.setColor(TEXT);
-        String prompt = "CHOOSE IN " + Math.max(0, MathUtils.ceil(pickSeconds - phaseT));
+        drawBattleChoiceTimer(batch, alpha, Math.max(0f, pickSeconds - phaseT), pickSeconds);
+    }
+
+    private void drawBattleChoiceTimer(SpriteBatch batch, float alpha, float remaining, float duration) {
+        String prompt = "CHOOSE IN " + Math.max(0, MathUtils.ceil(remaining));
         glyph.setText(uiFont, prompt);
         uiFont.setColor(TEXT.r, TEXT.g, TEXT.b, alpha * 0.85f);
         uiFont.draw(batch, prompt, panelX + (panelW - glyph.width) / 2f, panelY + 91f);
@@ -2963,7 +3061,7 @@ public class BossBattleScreen extends ScreenAdapter {
         float barY = panelY + 74f;
         float barW = panelW * 0.6f;
         float barH = 4f;
-        float left = 1f - MathUtils.clamp(phaseT / pickSeconds, 0f, 1f);
+        float left = MathUtils.clamp(remaining / Math.max(0.05f, duration), 0f, 1f);
         float urgent = left < 0.35f ? 0.7f + 0.3f * Math.abs((float) Math.sin(time * 16f)) : 1f;
         batch.setColor(0.12f, 0.02f, 0.04f, alpha);
         batch.draw(pixel, barX, barY, barW, barH);
@@ -3080,21 +3178,43 @@ public class BossBattleScreen extends ScreenAdapter {
         if (phaseFour) batch.setColor(0.015f, 0.045f, 0.075f, 0.58f * a);
         else batch.setColor(0.015f, 0.005f, 0.025f, 0.5f * a);
         batch.draw(pixel, visX, visY, visW, visH);
+        String cardKey = phaseFour ? "HIGHPRIEST" : "DEATH";
+        Texture card = cardTex.get(cardKey);
+        float cardH = Math.min(visH * 0.52f, 350f);
+        float cardW = card != null ? cardH * card.getWidth() / card.getHeight() : cardH * 0.62f;
+        float textW = Math.min(visW * 0.55f, 690f);
+        float gap = 44f;
+        float groupW = cardW + gap + textW;
+        float groupX = visX + (visW - groupW) / 2f;
+        float cardY = visY + (visH - cardH) / 2f;
+        if (card != null) {
+            batch.setColor(1f, 1f, 1f, a);
+            batch.draw(card, groupX, cardY, cardW, cardH);
+        }
+
         String title = phaseThree ? "PHASE 3  -  HATOL"
             : phaseFour ? "ONE NOTE AT A TIME" : "PHASE 2  -  " + arena.sequenceName(0);
         glyph.setText(titleFont, title);
         titleFont.setColor(phaseFour ? 0.72f : phaseThree ? 0.95f : 0.92f,
             phaseFour ? 0.88f : phaseThree ? 0.76f : 0.80f, 1f, a);
-        titleFont.draw(batch, title, visX + visW / 2f - glyph.width / 2f,
-            visY + visH / 2f + titleFont.getCapHeight() / 2f);
+        float textX = groupX + cardW + gap;
+        float textCenter = textX + textW / 2f;
+        float centerY = visY + visH / 2f;
+        String cardLabel = "HIGHPRIEST".equals(cardKey) ? "HIGH PRIESTESS" : cardKey;
+        uiFont.setColor(TEXT.r, TEXT.g, TEXT.b, a * 0.8f);
+        uiFont.draw(batch, cardLabel, textX, centerY + titleFont.getCapHeight() * 1.15f,
+            textW, Align.center, false);
+        titleFont.draw(batch, title, textCenter - glyph.width / 2f,
+            centerY + titleFont.getCapHeight() / 2f);
         if (phaseFour) {
             String cue = "MOVE WHEN HER EYES ARE COVERED  /  FREEZE WHEN THEY OPEN";
             glyph.setText(uiFont, cue);
             uiFont.setColor(0.68f, 0.86f, 0.92f, a * 0.9f);
-            uiFont.draw(batch, cue, visX + (visW - glyph.width) / 2f,
-                visY + visH / 2f - titleFont.getCapHeight());
+            uiFont.draw(batch, cue, textCenter - glyph.width / 2f,
+                centerY - titleFont.getCapHeight());
             uiFont.setColor(TEXT);
         }
+        uiFont.setColor(TEXT);
         titleFont.setColor(TEXT);
         batch.setColor(Color.WHITE);
     }
@@ -3215,7 +3335,7 @@ public class BossBattleScreen extends ScreenAdapter {
 
         float cx = visX + visW * 0.34f, cy = visY + visH / 2f;
         float ch = visH * 0.56f;
-        Texture art = cardTex.get(chapterCard);
+        Texture art = cardTex.get(chapterArt);
         float cw = art != null ? ch * art.getWidth() / art.getHeight() : ch * 0.6f;
         float s = 0.94f + 0.06f * ease(chapterT / 1.2f);
         float w = cw * s, h = ch * s;
@@ -3225,7 +3345,8 @@ public class BossBattleScreen extends ScreenAdapter {
         }
         float tx = cx + cw / 2f + 70f;
         uiFont.setColor(TEXT.r, TEXT.g, TEXT.b, 0.7f * a);
-        uiFont.draw(batch, chapterCard, tx, cy + 70f);
+        String cardLabel = "HIGHPRIEST".equals(chapterArt) ? "HIGH PRIESTESS" : chapterArt;
+        uiFont.draw(batch, cardLabel, tx, cy + 70f);
         batch.setColor(TEXT.r, TEXT.g, TEXT.b, 0.8f * a);
         batch.draw(pixel, tx, cy + 40f, 260f * ease(chapterT / 1.0f), 2f);
         tempColor.set(TEXT.r, TEXT.g, TEXT.b, a);
@@ -3301,16 +3422,24 @@ public class BossBattleScreen extends ScreenAdapter {
     }
 
     private void drawCharacter(SpriteBatch batch, float alpha) {
-        if (phaseFour || "none".equals(shownExpression) || chapterActive()) return;
+        if ((phaseFour && !lunaBattleComplete)
+            || "none".equals(shownExpression) || chapterActive()) return;
         Texture cur;
         boolean shadow = dialoguePresentation != null && PRESENTATION_SHADOW.equals(shownExpression);
         if (dialoguePresentation != null) {
             drawPresentationProp(batch, alpha);
             boolean talking = rich != null && textTime < rich.totalTime
                 && line != null && !line.speaker.isEmpty();
-            cur = sprites.get(talking ? PRESENTATION_TALKING
-                : (((int) (time / 0.7f) & 1) == 0
-                    ? PRESENTATION_IDLE_ONE : PRESENTATION_IDLE_TWO));
+            if ("laughing".equals(shownExpression)
+                && sprites.containsKey(PRESENTATION_LAUGHING)) {
+                cur = sprites.get(PRESENTATION_LAUGHING);
+            } else {
+                boolean idleOne = ((int) (time / 0.7f) & 1) == 0;
+                String idleKey = dialoguePresentation.idleOnePath.equals(dialoguePresentation.idleTwoPath)
+                    ? PRESENTATION_IDLE_ONE
+                    : idleOne ? PRESENTATION_IDLE_ONE : PRESENTATION_IDLE_TWO;
+                cur = sprites.get(talking ? PRESENTATION_TALKING : idleKey);
+            }
         } else {
             cur = sprites.get(shownExpression);
             if (cur == null) cur = sprites.get("normal");
@@ -3371,13 +3500,15 @@ public class BossBattleScreen extends ScreenAdapter {
     }
 
     private void drawLunaBreather(SpriteBatch batch, float alpha) {
-        String prompt = phaseEnding ? "THE LAST NOTE"
-            : "NEXT NOTE IN " + Math.max(0, MathUtils.ceil(lunaChoiceRemaining()));
-        uiFont.setColor(0.68f, 0.86f, 0.92f, alpha * 0.85f);
-        glyph.setText(uiFont, prompt);
-        uiFont.draw(batch, prompt, panelX + (panelW - glyph.width) / 2f, panelY + 91f);
-        uiFont.setColor(TEXT);
-        if (phaseEnding) return;
+        if (phaseEnding) {
+            String prompt = "THE LAST NOTE";
+            uiFont.setColor(0.68f, 0.86f, 0.92f, alpha * 0.85f);
+            glyph.setText(uiFont, prompt);
+            uiFont.draw(batch, prompt, panelX + (panelW - glyph.width) / 2f, panelY + 91f);
+            uiFont.setColor(TEXT);
+            return;
+        }
+        drawBattleChoiceTimer(batch, alpha, lunaChoiceRemaining(), lunaChoiceDuration);
 
         for (int i = 0; i < LUNA_ACTION_LABELS.length; i++) {
             float cx = optionCenterX(i);
@@ -3393,22 +3524,6 @@ public class BossBattleScreen extends ScreenAdapter {
             }
         }
         nameFont.setColor(TEXT);
-
-        float duration = Math.max(0.05f, lunaChoiceDuration);
-        float progress = MathUtils.clamp(1f - lunaChoiceRemaining() / duration, 0f, 1f);
-        float barX = panelX + panelW * 0.2f;
-        float barY = panelY + 74f;
-        float barW = panelW * 0.6f;
-        float barH = 4f;
-        float remaining = 1f - progress;
-        float urgent = remaining < 0.35f
-            ? 0.7f + 0.3f * Math.abs((float) Math.sin(time * 16f)) : 1f;
-        batch.setColor(0.12f, 0.02f, 0.04f, alpha);
-        batch.draw(pixel, barX, barY, barW, barH);
-        batch.setColor(0.78f * urgent, 0.09f, 0.14f, alpha);
-        batch.draw(pixel, barX, barY, barW * remaining, barH);
-        drawFrame(batch, barX, barY, barW, barH, 1f, 0.7f * alpha);
-        batch.setColor(Color.WHITE);
     }
 
     private void drawPresentationProp(SpriteBatch batch, float alpha) {

@@ -50,6 +50,7 @@ AUSTINE: You don't know me. You don't get to look at me.
 !set denied_scar
 !trust austine -1
 MARK: I'm not looking at it.
+!shake
 AUSTINE: You're a liar.
 AUSTINE: Your eyes haven't moved once.
 -> swing
@@ -60,6 +61,7 @@ AUSTINE: Your eyes haven't moved once.
 MARK: It's just a scar.
 AUSTINE: Just a scar.
 : He said it slowly, like he was tasting it.
+!shake
 AUSTINE: Say that again. I dare you.
 -> swing
 
@@ -67,6 +69,7 @@ AUSTINE: Say that again. I dare you.
 !set said_nothing
 !trust austine -1
 MARK: ...
+!shake
 AUSTINE: Say something.
 AUSTINE: {shake}Say something!{/shake}
 AUSTINE: You're doing it. Right now. You're standing there looking at it.
@@ -84,17 +87,45 @@ MARK: {shake}What the fuck—{/shake}
 AUSTINE: {shake}I SAID STOP LOOKING AT ME!{/shake}
 : His breath came ragged. When he pulled the axe out of the wall, it was not a warning.
 !expr angry
+!shake
 AUSTINE: {red}You should have stayed downstairs.{/red}
 !chapter SIGAW | The Last Echo
 !battle default
 
 [afterOne]
+!if austine_attack_path -> afterOne_attack
+!if austine_defend_path -> afterOne_defend
+-> afterOne_defend
+
+[afterOne_attack]
+!expr angry
+!shake
+: {gray}The axe skidded across the floor. His hands opened, but his eyes stayed on yours.{/gray}
+AUSTINE: {red}{shake}You hit me. You came back and did it again.{/shake}{/red}
+MARK: {shake}I was trying to stop you.{/shake}
+AUSTINE: {slow}Stop me from what? From seeing how easy it is for you to come back?{/slow}
+MARK: {gray}I didn't want this.{/gray}
+AUSTINE: {wave}Then why does your hand keep finding the same answer?{/wave}
+AUSTINE: {red}Look at it, Mark. Your knuckles are white too.{/red}
+-> afterOne_common
+
+[afterOne_defend]
 !expr screaming
 !shake
-: The axe skidded across the floor. He did not pick it up. He just stood there with his hands open, breathing like something broken.
+: {gray}The axe skidded across the floor. He did not pick it up. He only watched you breathe.{/gray}
+AUSTINE: {slow}Why won't you hit me back?{/slow}
+MARK: {gray}Because I don't want to make this worse.{/gray}
+AUSTINE: {shake}You think holding still makes you different from me?{/shake}
+MARK: {gray}I don't know what you want.{/gray}
+AUSTINE: {wave}Neither do you. That's why you keep waiting for me to choose.{/wave}
+: {slow}For one sick second, his stillness fit yours exactly.{/slow}
+-> afterOne_common
+
+[afterOne_common]
 AUSTINE: {red}You're still standing.{/red}
 AUSTINE: I hit you. I know I hit you.
 MARK: You missed.
+!shake
 AUSTINE: {shake}Don't fucking lie to me.{/shake}
 : Blood was running down his wrist from a cut you were sure you had not given him.
 AUSTINE: I used to be good at this. Before all of this, I was good at this.
@@ -131,6 +162,7 @@ AUSTINE: Don't. Don't stand there and be decent at me.
 
 [roundTwo]
 !expr angry
+!shake
 : He looked at the axe. Then at the door behind you. Then at the axe again.
 AUSTINE: One of us stops moving tonight. I'd rather it was you.
 : He picked it up.
@@ -139,6 +171,32 @@ AUSTINE: {red}Don't make me chase you.{/red}
 !battle sigaw
 
 [afterTwo]
+!if austine_attack_path -> afterTwo_attack
+!if austine_defend_path -> afterTwo_defend
+-> afterTwo_defend
+
+[afterTwo_attack]
+!expr angry
+!shake
+AUSTINE: {red}{shake}You did it again. I felt every hit and you still wouldn't stop.{/shake}{/red}
+MARK: {shake}Put the axe down.{/shake}
+AUSTINE: {slow}You say that like the axe is the only thing in this hallway that can hurt us.{/slow}
+MARK: {gray}Us?{/gray}
+AUSTINE: {wave}There. You heard it too.{/wave}
+-> afterTwo_common
+
+[afterTwo_defend]
+!expr screaming
+!shake
+AUSTINE: {slow}You keep waiting for me to hit you.{/slow}
+MARK: {gray}I won't fight you.{/gray}
+AUSTINE: {shake}You're waiting for me to prove what you already believe.{/shake}
+MARK: {gray}I don't know you.{/gray}
+AUSTINE: {wave}That's what you say when a thought sounds too much like your own voice.{/wave}
+AUSTINE: {red}So why won't you fight back, Mark?{/red}
+-> afterTwo_common
+
+[afterTwo_common]
 !expr screaming
 !shake
 : He was shaking. Not from the fight. Something behind his eye had come loose, and he kept talking to it instead of to you.
@@ -191,4 +249,50 @@ AUSTINE: Everyone stands in my hallway and talks. Nobody stays. Nobody fucking s
 AUSTINE: {red}You should have run when you saw me.{/red}
 !chapter HATOL | Nowhere Left to Look
 !battle hatol
+!if austine_attack_path -> afterHatol_attack
+!if austine_defend_path -> afterHatol_defend
+-> afterHatol_defend
+
+[afterHatol_attack]
+!expr screaming_bandageoff
+!shake
+AUSTINE: {red}{shake}You kept coming at me. You saw what it did and you still kept going.{/shake}{/red}
+MARK: {shake}I had to get through.{/shake}
+AUSTINE: {slow}You always have a reason ready before you have to look at what you did.{/slow}
+: {gray}His thumb moved over the heel of his palm, rubbing the same small circle yours had been rubbing.{/gray}
+MARK: {gray}I don't know you.{/gray}
+AUSTINE: {wave}You knew my words before I finished them. You knew where to look.{/wave}
+MARK: {shake}Stop talking like you know me.{/shake}
+AUSTINE: {red}{slow}Then why do you keep recognizing yourself in the things I say?{/slow}{/red}
+: {shake}The axe blade caught both your faces. For a blink, it was hard to tell which one was looking back.{/shake}
+AUSTINE: {gray}When you leave, you'll hear me in the next thing you tell yourself.{/gray}
+AUSTINE: {slow}Don't call it a stranger just because you hate the sound.{/slow}
+-> austine_vanish
+
+[afterHatol_defend]
+!expr screaming
+!shake
+AUSTINE: {slow}You could have hit me. Why wouldn't you?{/slow}
+MARK: {gray}Because I heard you.{/gray}
+AUSTINE: {shake}No. You heard something you already knew how to ignore.{/shake}
+MARK: {gray}I don't understand.{/gray}
+AUSTINE: {wave}You looked at my scar like it was a verdict. You look at yourself the same way.{/wave}
+MARK: {red}It isn't my face.{/red}
+AUSTINE: {slow}That isn't what I said.{/slow}
+: {gray}The axe blade held your reflection. Austine's mouth moved; your reflection seemed to answer first.{/gray}
+AUSTINE: {shake}Nobody ever hears me until it's too late.{/shake}
+MARK: {gray}I hear you now.{/gray}
+AUSTINE: {gray}Then remember that voice when you start calling yourself a stranger.{/gray}
+: {gray}He lowered the axe. For one breath, the hallway was quiet.{/gray}
+-> austine_vanish
+
+[austine_vanish]
+!flash
+!expr none
+: {shake}The lights blinked. When they steadied, Austine was gone. The axe lay alone on the floor.{/shake}
+MARK: {shake}Austine? Where the hell did you go?{/shake}
+: {gray}The hallway gave no answer. Maria was still missing.{/gray}
+MARK: {slow}Maria. I have to keep moving.{/slow}
+: {gray}You turned toward the far doors and started calling her name again.{/gray}
+MARK: {shake}Maria! I'm coming!{/shake}
 !end

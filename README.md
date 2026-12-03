@@ -22,4 +22,4 @@ In dialogue, press **Space**, **Enter**, or click to continue. Use **W/S** or th
 
 ## Credits and attribution
 
-**Coding:** Andrei. **Art:** Bezalel (@x3lviraa on TikTok). **Story and documentation:** Irish. The game is heavily inspired by **UNDERTALE** and **Z.A.T.O.: I Love the World and Everything in It**. Austine's music assets are from the **FORSAKEN** original soundtrack. This is a non-commercial fan project and does not generate profit. Third-party works and assets remain the property of their respective owners.
+**Coding:** Andrei. **Art:** Bezalel and X3LVIRAA (@x3lviraa on TikTok). **Story and documentation:** Irish. The game is heavily inspired by **UNDERTALE** and **Z.A.T.O.: I Love the World and Everything in It**. Austine's music assets are from the **FORSAKEN** original soundtrack. This is a non-commercial fan project and does not generate profit. Third-party works and assets remain the property of their respective owners.
