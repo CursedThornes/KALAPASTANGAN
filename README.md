@@ -179,7 +179,8 @@ The **voice** slider controls dialogue blips, not recorded voice performances.
 `assets/CutScene/FULLCUTSCENE.mp4` is tracked with Git LFS. Install Git LFS before
 cloning and use `git lfs pull` if the checkout contains an LFS pointer instead of
 the video. The desktop cutscene player uses the project's VP8/WebM video and
-separate Ogg audio assets for decoder compatibility.
+separate Ogg audio assets for decoder compatibility. The Windows distributable
+omits the unused MP4 to reduce its download size.
 
 ## Known limitations and improvement opportunities
 
