@@ -77,6 +77,7 @@ public class BossBattleScreen extends ScreenAdapter {
         "Images/UI/ChoiceIndicator/TarotCardIndicator.png";
     private static final String CHOICE_CARD_BACK_TEXTURE = "Images/Cards/Choice/BackCards.png";
     private static final String SPRITE_FOLDER = "Images/Characters/AUSTINE/Sprites/";
+    private static final String MARK_PORTRAIT_FOLDER = "Images/Characters/MARK/Portraits/";
     private static final String TAROT_FOLDER = "Images/Cards/Tarot/";
     private static final String CHOICE_FOLDER = "Images/Cards/Choice/";
     private static int preloadCursor;
@@ -390,6 +391,14 @@ public class BossBattleScreen extends ScreenAdapter {
         sprites.put("screaming_bandageoff",
             loadTexture(SPRITE_FOLDER + "Austine_Screaming_bandageOff.png"));
         sprites.put("angry", loadTexture(SPRITE_FOLDER + "Austine_Angry.png"));
+        portraits.put("MARK_SERIOUS",
+            loadTexture(MARK_PORTRAIT_FOLDER + "Mark_serious.png"));
+        portraits.put("MARK_FOCUSED",
+            loadTexture(MARK_PORTRAIT_FOLDER + "Mark_focused.png"));
+        portraits.put("MARK_BLOOD1",
+            loadTexture(MARK_PORTRAIT_FOLDER + "Mark_blood1.png"));
+        portraits.put("MARK_BLOOD2",
+            loadTexture(MARK_PORTRAIT_FOLDER + "Mark_blood2.png"));
 
         for (String name : TAROT_CARD_NAMES) {
             cardTex.put(name, loadTexture(TAROT_FOLDER + name + ".jpg"));
@@ -1081,8 +1090,41 @@ public class BossBattleScreen extends ScreenAdapter {
         if (n == null || n.speaker.isEmpty()) return null;
         if (n == portraitNode) return portraitLookup;   // Cache one portrait lookup per line instead of repeating it every frame.
         portraitNode = n;
-        portraitLookup = portraits.get(n.speaker.toUpperCase(Locale.ROOT));
+        String speaker = n.speaker.toUpperCase(Locale.ROOT);
+        if ("MARK".equals(speaker)) {
+            portraitLookup = markPortraitFor(n);
+        } else {
+            portraitLookup = portraits.get(speaker);
+        }
         return portraitLookup;
+    }
+
+    private Texture markPortraitFor(DialogueScript.Node n) {
+        boolean badRoute = false;
+        if (runner != null) {
+            if (runner.hasFlag("luna_good_ending")) {
+                badRoute = false;
+            } else if (lunaBattleComplete) {
+                badRoute = lunaDefendChoices + lunaReasonChoices <= lunaAttackChoices;
+            } else {
+                badRoute = runner.hasFlag("austine_attack_path")
+                    || runner.hasFlag("austine_defend_path") == false
+                        && austineAttackChoices > austineDefendChoices;
+            }
+        }
+
+        if (badRoute) {
+            String text = n.text.toLowerCase(Locale.ROOT);
+            return portraits.get(text.contains("{shake}") || text.contains("{red}")
+                ? "MARK_BLOOD2" : "MARK_BLOOD1");
+        }
+
+        String text = n.text.toLowerCase(Locale.ROOT);
+        if (text.contains("{gray}") || text.contains("{slow}")
+            || text.contains("{wave}")) {
+            return portraits.get("MARK_FOCUSED");
+        }
+        return portraits.get("MARK_SERIOUS");
     }
 
     // helpers

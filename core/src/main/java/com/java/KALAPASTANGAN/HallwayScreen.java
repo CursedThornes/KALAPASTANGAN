@@ -35,7 +35,7 @@ public final class HallwayScreen extends ScreenAdapter {
     private static final float STOP_GAP = 10f;
     private static final float ENCOUNTER_DISTANCE = 40f;
     private static final String HALLWAY_ASSET_PATH = "hallway_pack/assets/hallway/";
-    private static final String HALLWAY_MUSIC_PATH = "Audio/Music/hallway.mp3";
+    private static final String HALLWAY_MUSIC_PATH = "Audio/Music/Basilyo_Hall.mp3";
     private static final String[] PLAYER_ANIMATIONS = {
         "back_idle", "back_walk", "front_idle", "front_walk",
         "left_idle", "left_walk", "right_idle", "right_walk"

@@ -93,6 +93,7 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
                     wakeAlarmSfx.play(GameSettings.sfxVolume() * 0.5f);
                 }
             }
+            preloadNextScreenTextures();
             releaseCutsceneVideo();
         } else {
             videoPlayer.update();
@@ -100,7 +101,6 @@ public final class CutscenePlaceholderScreen extends ScreenAdapter {
                 startWakeAnimation();
             }
         }
-        preloadNextScreenTextures();
         ScreenUtils.clear(Color.BLACK);
 
         Viewport activeViewport = showingWakeAnimation ? wakeViewport : cutsceneViewport;

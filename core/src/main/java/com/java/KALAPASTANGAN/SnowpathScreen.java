@@ -3,6 +3,7 @@ package com.java.KALAPASTANGAN;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -41,6 +42,7 @@ public final class SnowpathScreen extends ScreenAdapter {
     private static final int SNOW_COUNT = 130;
     private static final float SNOW_CANVAS_WIDTH = 480f;
     private static final String HALLWAY_ASSET_PATH = "hallway_pack/assets/hallway/";
+    private static final String SNOWPATH_MUSIC_PATH = "Audio/Music/Luna_Snow.mp3";
     private static final String[] PLAYER_ANIMATIONS = {
         "back_idle", "back_walk", "front_idle", "front_walk",
         "left_idle", "left_walk", "right_idle", "right_walk"
@@ -55,6 +57,7 @@ public final class SnowpathScreen extends ScreenAdapter {
     private final Texture figure;
     private final Texture figureShadow;
     private final Texture snowPixel;
+    private final Music snowpathMusic;
     private final List<Texture> playerTextures = new ArrayList<>();
     private final Map<String, Animation<TextureRegion>> playerAnimations = new HashMap<>();
     private final Vector2 movement = new Vector2();
@@ -79,6 +82,7 @@ public final class SnowpathScreen extends ScreenAdapter {
     private boolean encountered;
     private boolean lunaHandedOff;
     private boolean skipFirstPreloadFrame = true;
+    private boolean musicPausedForLifecycle;
 
     public SnowpathScreen(Main game, int saveSlot, float playSeconds) {
         this.game = game;
@@ -88,6 +92,8 @@ public final class SnowpathScreen extends ScreenAdapter {
         tileFront = loadTexture("tile_front_160x180_TINTED.png");
         figure = loadHallwayTexture("figure.png");
         figureShadow = loadHallwayTexture("shadow.png");
+        snowpathMusic = Gdx.audio.newMusic(Gdx.files.internal(SNOWPATH_MUSIC_PATH));
+        snowpathMusic.setLooping(true);
         loadPlayerAnimations();
         snowPixel = createSnowPixel();
         initializeSnow();
@@ -96,6 +102,8 @@ public final class SnowpathScreen extends ScreenAdapter {
     @Override
     public void show() {
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        snowpathMusic.setVolume(GameSettings.musicVolume());
+        snowpathMusic.play();
     }
 
     @Override
@@ -138,6 +146,7 @@ public final class SnowpathScreen extends ScreenAdapter {
 
         time += delta;
         playSeconds += delta;
+        snowpathMusic.setVolume(GameSettings.musicVolume());
         saveTimer += delta;
         if (saveTimer >= 10f) {
             saveProgress();
@@ -322,12 +331,30 @@ public final class SnowpathScreen extends ScreenAdapter {
 
     @Override
     public void hide() {
+        snowpathMusic.stop();
+        musicPausedForLifecycle = false;
         saveProgress();
+    }
+
+    @Override
+    public void pause() {
+        musicPausedForLifecycle = snowpathMusic.isPlaying();
+        if (musicPausedForLifecycle) snowpathMusic.pause();
+    }
+
+    @Override
+    public void resume() {
+        if (musicPausedForLifecycle) {
+            snowpathMusic.setVolume(GameSettings.musicVolume());
+            snowpathMusic.play();
+        }
+        musicPausedForLifecycle = false;
     }
 
     @Override
     public void dispose() {
         saveProgress();
+        snowpathMusic.dispose();
         tileBack.dispose();
         tileFront.dispose();
         figure.dispose();
