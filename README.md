@@ -1,12 +1,35 @@
-# KALAPASTANGAN
+<div align="center">
 
-KALAPASTANGAN is a Java and libGDX narrative horror game for desktop. It combines
-pixel-art exploration, scripted dialogue, tarot-inspired chapter cards, and
-rhythm-timed boss encounters. The story follows Mark as he searches for Maria and
-meets characters connected to the memories and fears he is trying to avoid.
+<img src="assets/Images/Characters/MARK/Portraits/Mark_blood1.png" alt="Mark" width="220">
 
-> **Content notice:** The game includes horror imagery, tense scenes, and boss
-> encounters.
+<img src="assets/Images/Branding/GameTitle/TRUETITLE.png" alt="KALAPASTANGAN" width="900">
+
+<img src="assets/Images/Branding/GameTitle/SubText.png" alt="" width="620">
+
+**A Java and libGDX narrative horror game**
+
+</div>
+
+> [!WARNING]
+> The game includes horror imagery, tense scenes, violence, and boss encounters.
+
+## The story
+
+KALAPASTANGAN follows Mark as he searches for Maria through memories, nightmares,
+and the people tied to his past. Every exploration scene brings him closer to the
+truth, while every choice can change how a story route ends.
+
+<div align="center">
+
+| Mark | Maria | Austine |
+| :---: | :---: | :---: |
+| <img src="assets/Images/Characters/MARK/Portraits/Mark_serious.png" alt="Mark" width="220"> | <img src="assets/Images/Characters/MARIA/Sprites/Maria_talking.png" alt="Maria" width="220"> | <img src="assets/Images/Characters/AUSTINE/Sprites/Austine_Angry.png" alt="Austine" width="220"> |
+
+| Luna | Luna's Doll | Basilyo |
+| :---: | :---: | :---: |
+| <img src="assets/Images/Characters/LUNA/Sprites/Luna_expressionless1.png" alt="Luna" width="220"> | <img src="assets/Images/Characters/LUNA'S DOLL/LunasDoll.png" alt="Luna's Doll" width="220"> | <img src="assets/Images/Characters/BASILYO/Sprites/talking_basilyo.png" alt="Basilyo" width="220"> |
+
+</div>
 
 ## Project status
 
