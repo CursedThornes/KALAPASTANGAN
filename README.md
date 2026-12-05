@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="assets/Images/Characters/MARK/Portraits/Mark_blood1.png" alt="Mark" width="220">
-
-<img src="assets/Images/Branding/GameTitle/TRUETITLE.png" alt="KALAPASTANGAN" width="900">
-
-<img src="assets/Images/Branding/GameTitle/SubText.png" alt="" width="620">
+<img src="assets/Images/Characters/MARK/Portraits/Mark_blood1.png" alt="Mark" width="320">
 
 **A Java and libGDX narrative horror game**
 
@@ -25,9 +21,9 @@ truth, while every choice can change how a story route ends.
 | :---: | :---: | :---: |
 | <img src="assets/Images/Characters/MARK/Portraits/Mark_serious.png" alt="Mark" width="220"> | <img src="assets/Images/Characters/MARIA/Sprites/Maria_talking.png" alt="Maria" width="220"> | <img src="assets/Images/Characters/AUSTINE/Sprites/Austine_Angry.png" alt="Austine" width="220"> |
 
-| Luna | Luna's Doll | Basilyo |
-| :---: | :---: | :---: |
-| <img src="assets/Images/Characters/LUNA/Sprites/Luna_expressionless1.png" alt="Luna" width="220"> | <img src="assets/Images/Characters/LUNA'S DOLL/LunasDoll.png" alt="Luna's Doll" width="220"> | <img src="assets/Images/Characters/BASILYO/Sprites/talking_basilyo.png" alt="Basilyo" width="220"> |
+| Luna | Basilyo |
+| :---: | :---: |
+| <img src="assets/Images/Characters/LUNA/Sprites/Luna_expressionless1.png" alt="Luna" width="220"> | <img src="assets/Images/Characters/BASILYO/Sprites/talking_basilyo.png" alt="Basilyo" width="220"> |
 
 </div>
 
