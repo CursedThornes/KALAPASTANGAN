@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/Images/Characters/MARK/Portraits/Mark_blood1.png" alt="Mark" width="320">
+<img src="assets/Images/Characters/MARK/Portraits/Mark_blood2.png" alt="Mark" width="480">
 
 **A Java and libGDX narrative horror game**
 
