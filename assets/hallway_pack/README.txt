@@ -9,7 +9,7 @@ WHAT'S IN HERE
      player.png      20x29  light-grey PLACEHOLDER player (replace with your own)
      shadow.png      14x5   soft shadow to draw under characters
   code/HallwayGame.java   complete working example (camera follow, 9 tiles + end tile, flicker, approach trigger)
-  preview/                reference renders + walkthrough_demo.html (open in a browser, arrow keys / WASD)
+  preview/                reference renders
   source/                 Python generator scripts (optional, only if you want to regenerate the art)
 
 HOW IT FITS TOGETHER
